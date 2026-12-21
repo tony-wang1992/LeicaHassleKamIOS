@@ -1,2 +1,2 @@
-490a6ac28fac525150f35dd9abcc7285e8b963a9867a8751c2bb6cf09868b9ac  HassleLeicaKamIOS-Fusion-v1.0.0.ipa
-f2b7003c0ce3e02a960b509395a1671d89cc52106be3d4412f9cb0e5ae67f4fc  LeicaKamIOS-Standalone-v1.0.0.ipa
+2dc3bf4e2f793586864401d6da6b5ef452c337718bc9d21b81be830ed7aa1272  HassleLeicaKamIOS-Fusion-v1.1.0.ipa
+f883287b7b7cb97c835ee0d8144c854ecf245b418addb7459d28bf109c0b473f  LeicaKamIOS-Standalone-v1.1.0.ipa

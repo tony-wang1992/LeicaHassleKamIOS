@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/readme-hero.png" alt="LeicaHassleKamIOS v1.0.0 · 融合版与单独徕卡版" width="100%">
+  <img src="docs/assets/readme-hero.png" alt="LeicaHassleKamIOS v1.1.0 · 融合版与单独徕卡版" width="100%">
 </p>
 
-<h1 align="center">LeicaHassleKamIOS · v1.0.0</h1>
+<h1 align="center">LeicaHassleKamIOS · v1.1.0</h1>
 
 <p align="center">
   <strong>把徕卡红标与哈苏中画幅，一次装进你的 iPhone。</strong><br>
@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/tag/v1.0.0">
-    <img src="https://img.shields.io/badge/Release-v1.0.0%20(Build%201)-e20613?style=for-the-badge" alt="Release v1.0.0">
+  <a href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/tag/v1.1.0">
+    <img src="https://img.shields.io/badge/Release-v1.1.0%20(Build%202)-e20613?style=for-the-badge" alt="Release v1.1.0">
   </a>
   <a href="https://tony-wang1992.github.io/LeicaHassleKamIOS/">
     <img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-GitHub%20Pages-f4cf8d?style=for-the-badge&logoColor=090909" alt="在线网页预览">
@@ -26,9 +26,9 @@
 <p align="center">
   <a href="https://tony-wang1992.github.io/LeicaHassleKamIOS/"><strong>🌐 在线交互预览网页 →</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/HassleLeicaKamIOS-Fusion-v1.0.0.ipa"><strong>📲 下载融合版 (12.5 MB)</strong></a>
+  <a href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.1.0/HassleLeicaKamIOS-Fusion-v1.1.0.ipa"><strong>📲 下载融合版 (12.6 MB)</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/LeicaKamIOS-Standalone-v1.0.0.ipa"><strong>● 下载单独徕卡版 (1.75 MB)</strong></a>
+  <a href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.1.0/LeicaKamIOS-Standalone-v1.1.0.ipa"><strong>● 下载单独徕卡版 (1.91 MB)</strong></a>
 </p>
 
 ---
@@ -44,8 +44,8 @@
 | 对比项 | 融合版（Fusion） | 单独徕卡版（Standalone Leica） |
 | :--- | :--- | :--- |
 | **显示名称** | `Hassle×Leica` | `Leica Kam` |
-| **安装包** | `HassleLeicaKamIOS-Fusion-v1.0.0.ipa` | `LeicaKamIOS-Standalone-v1.0.0.ipa` |
-| **文件大小** | `12.47 MiB`（13,076,894 bytes） | `1.75 MiB`（1,835,577 bytes） |
+| **安装包** | `HassleLeicaKamIOS-Fusion-v1.1.0.ipa` | `LeicaKamIOS-Standalone-v1.1.0.ipa` |
+| **文件大小** | `12.63 MiB`（13,239,847 bytes） | `1.91 MiB`（1,998,634 bytes） |
 | **Bundle ID** | `com.tony.hassleleica.ios` | `com.tony.leicakam.ios` |
 | **URL Scheme** | `hassleleica://` | `leicakam://` |
 | **App Group** | `group.com.tony.hassleleica.shared` | `group.com.tony.leicakam.shared` |
@@ -79,6 +79,7 @@
   - 可选 `Xiaomi 17 Ultra by Leica`、`LEITZPHONE powered by Xiaomi`、`Xiaomi 17 Pro Max`、`Xiaomi 17 Pro`、`LEICA M11-P`、`LEICA M9`、`iPhone` 或自定义名称。
   - 保存 JPEG 时通过 `CGImageDestination` 直接写入真实 `Make`、`Model`、`Software`、`FocalLengthIn35mmFilm`、`FNumber`、`ExposureTime` 与 `ISOSpeedRatings`。
 - **声学与仪式感**：冷启动徕卡红标光影动画（长按快门或设置内可重播），内置 M 旁轴轻音 & SL 机械快门 WAV 音效。
+- **原生横屏拍摄（v1.1.0 新增）**：支持自动旋转与一键强制横/竖屏切换（忽略系统旋转锁定），配备横屏双侧人体工学取景 HUD、60 Hz 横屏电子水平仪与防抖重力方向识别、全画幅横屏比例裁切、横屏自适应水印画框及 Live Art 3s 横屏录制。
 
 ### ✦ 哈苏系统（融合版专属）
 - 顶部胶囊一键切换 `LEICA` ↔ `HASSEL`，主题色随系统自动切换（徕卡红 `#E20613` ↔ 哈苏橙 `#FF6A00`）。
@@ -128,17 +129,17 @@
 
 ## 📲 下载与安装 IPA
 
-### 融合版 · `HassleLeicaKamIOS-Fusion-v1.0.0.ipa`
-- **大小**：`12.47 MiB`（`13,076,894` bytes）
-- **SHA-256**：`490a6ac28fac525150f35dd9abcc7285e8b963a9867a8751c2bb6cf09868b9ac`
-- **下载线路**：[GitHub 官方原链](https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/HassleLeicaKamIOS-Fusion-v1.0.0.ipa) · [镜像 gh-proxy.com](https://gh-proxy.com/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/HassleLeicaKamIOS-Fusion-v1.0.0.ipa) · [备用 gh-proxy.org](https://gh-proxy.org/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/HassleLeicaKamIOS-Fusion-v1.0.0.ipa)
+### 融合版 · `HassleLeicaKamIOS-Fusion-v1.1.0.ipa`
+- **大小**：`12.63 MiB`（`13,239,847` bytes）
+- **SHA-256**：`2dc3bf4e2f793586864401d6da6b5ef452c337718bc9d21b81be830ed7aa1272`
+- **下载线路**：[GitHub 官方原链](https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.1.0/HassleLeicaKamIOS-Fusion-v1.1.0.ipa) · [镜像 gh-proxy.com](https://gh-proxy.com/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.1.0/HassleLeicaKamIOS-Fusion-v1.1.0.ipa) · [备用 gh-proxy.org](https://gh-proxy.org/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.1.0/HassleLeicaKamIOS-Fusion-v1.1.0.ipa)
 
-### 单独徕卡版 · `LeicaKamIOS-Standalone-v1.0.0.ipa`
-- **大小**：`1.75 MiB`（`1,835,577` bytes）
-- **SHA-256**：`f2b7003c0ce3e02a960b509395a1671d89cc52106be3d4412f9cb0e5ae67f4fc`
-- **下载线路**：[GitHub 官方原链](https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/LeicaKamIOS-Standalone-v1.0.0.ipa) · [镜像 gh-proxy.com](https://gh-proxy.com/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/LeicaKamIOS-Standalone-v1.0.0.ipa) · [备用 gh-proxy.org](https://gh-proxy.org/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/LeicaKamIOS-Standalone-v1.0.0.ipa)
+### 单独徕卡版 · `LeicaKamIOS-Standalone-v1.1.0.ipa`
+- **大小**：`1.91 MiB`（`1,998,634` bytes）
+- **SHA-256**：`f883287b7b7cb97c835ee0d8144c854ecf245b418addb7459d28bf109c0b473f`
+- **下载线路**：[GitHub 官方原链](https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.1.0/LeicaKamIOS-Standalone-v1.1.0.ipa) · [镜像 gh-proxy.com](https://gh-proxy.com/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.1.0/LeicaKamIOS-Standalone-v1.1.0.ipa) · [备用 gh-proxy.org](https://gh-proxy.org/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.1.0/LeicaKamIOS-Standalone-v1.1.0.ipa)
 
-> 完整校验文件见 [`SHA256SUMS.txt`](SHA256SUMS.txt)，也可以前往 [Release v1.0.0 下载页面](https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/tag/v1.0.0)。
+> 完整校验文件见 [`SHA256SUMS.txt`](SHA256SUMS.txt)，也可以前往 [Release v1.1.0 下载页面](https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/tag/v1.1.0)。
 
 ### 安装方式
 1. **Sideloadly（Windows / macOS 推荐）**：连接 iPhone → 拖入 `.ipa` → 输入 Apple ID → 点击 `Start` 安装 → 前往「设置 → 通用 → VPN 与设备管理」信任证书。
