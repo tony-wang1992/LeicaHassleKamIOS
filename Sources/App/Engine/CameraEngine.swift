@@ -358,7 +358,7 @@ final class CameraEngine: NSObject, ObservableObject {
                 selectedPreset = .hassleCinema
             }
             if watermarkStyle.isLeica {
-                watermarkStyle = .hasselbladClassic
+                watermarkStyle = .hasslebladClassic
             }
         }
     }
@@ -909,7 +909,7 @@ final class CameraEngine: NSObject, ObservableObject {
             do {
                 let (filename, parsed) = try CubeLUTParser.importAndPersist(from: url)
                 let _ = try? pipeline.preloadLUT(filename: filename)
-                let preset = FilmPreset.customLUT(name: parsed.title, filename: filename)
+                let preset = FilmPreset.customLUT(name: parsed.name, filename: filename)
                 if !customPresets.contains(preset) {
                     customPresets.append(preset)
                 }
@@ -928,7 +928,7 @@ final class CameraEngine: NSObject, ObservableObject {
 
     func deleteCustomLUT(_ preset: FilmPreset) {
         if case .customLUT(_, let filename) = preset {
-            CubeLUTParser.delete(filename: filename)
+            CubeLUTParser.deletePersisted(filename: filename)
             pipeline.evictLUT(filename: filename)
             customPresets.removeAll { $0 == preset }
             if selectedPreset == preset {
