@@ -51,7 +51,7 @@ private let leicaRed = Color(red: 0.886, green: 0.024, blue: 0.075)
 private let hassleOrange = Color(red: 1.0, green: 0.416, blue: 0.0)
 private let gold = Color(red: 0.96, green: 0.81, blue: 0.55)
 private var scheme: String { AppEdition.current.urlScheme }
-private var accentColor: Color { AppEdition.current == .leicaOnly ? leicaRed : hassleOrange }
+private var brandAccentColor: Color { AppEdition.current == .leicaOnly ? leicaRed : hassleOrange }
 
 // MARK: - 1 & 2. Gallery Strip Widget (Dark & Light)
 
@@ -93,7 +93,7 @@ struct CameraStripView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(accentColor.opacity(0.28), lineWidth: 0.7))
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(brandAccentColor.opacity(0.28), lineWidth: 0.7))
 
                 HStack(spacing: 6) {
                     Text(entry.snapshot.lastAspectLabel)
