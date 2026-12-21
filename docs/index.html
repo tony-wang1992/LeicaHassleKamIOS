@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LeicaHassleKamIOS v1.0.0 · 融合版 (Hassle×Leica) &amp; 单独徕卡版 (Leica Kam)</title>
+  <meta name="description" content="将 ziyuan-404/leica-camera-port-fix 重新开发为原生 iOS SwiftUI + Metal + Vision + WidgetKit 相机，并与 HassleKamIOS 深度融合，提供融合版与单独徕卡版双版本无签名 IPA 下载。">
+  <link rel="icon" href="assets/icons/fusion-default.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <img src="assets/icons/fusion-default.png" alt="Hassle×Leica">
+        <span>Hassle×Leica</span>
+        <span class="brand-tag">v1.0.0 iOS</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#editions">双版本对比</a>
+        <a href="#highlights">核心特性</a>
+        <a href="#preview">在线取景器</a>
+        <a href="#editor">虚化/M9/EXIF</a>
+        <a href="#frames">16 款相框</a>
+        <a href="#icons">13 款图标</a>
+        <a href="#widgets">桌面小部件</a>
+        <a href="#download">下载 IPA</a>
+      </nav>
+      <a class="nav-cta" href="#download">下载双版本</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="badge-row">
+            <span class="badge red">● v1.0.0 正式发布</span>
+            <span class="badge orange">iOS 16.0+ · ARM64 原生</span>
+            <span class="badge gold">融合版 + 单独徕卡版 · 可共存安装</span>
+          </div>
+          <h1>把<span class="accent">徕卡红标与哈苏中画幅</span>，<br>一次装进你的 iPhone。</h1>
+          <p class="hero-desc">
+            将 <strong>ziyuan-404/leica-camera-port-fix</strong> 的核心体验以 <strong>SwiftUI + AVFoundation + Metal + Vision + WidgetKit</strong> 原生重构，并与 <strong>HassleKamIOS</strong> 深度融合。零第三方依赖，真实 <code>ImageIO</code> EXIF 注入，双版本独立 Bundle ID 可同时安装。
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-fusion" href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/HassleLeicaKamIOS-Fusion-v1.0.0.ipa">下载融合版 (12.5 MB)</a>
+            <a class="btn btn-leica" href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/LeicaKamIOS-Standalone-v1.0.0.ipa">下载单独徕卡版 (1.75 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/tony-wang1992/LeicaHassleKamIOS">GitHub 源码</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><strong>2</strong><span>独立版本 IPA</span></div>
+            <div class="stat"><strong>13</strong><span>原生应用图标</span></div>
+            <div class="stat"><strong>16</strong><span>水印与画框</span></div>
+            <div class="stat"><strong>6</strong><span>WidgetKit 小部件</span></div>
+          </div>
+        </div>
+
+        <div class="hero-phone-wrap">
+          <div class="iphone-frame">
+            <div class="iphone-screen">
+              <div class="dynamic-island"></div>
+              <div class="hero-vf-top">
+                <span class="pill red">LEICA</span>
+                <span class="pill">经典</span>
+                <span class="pill gold">50M</span>
+                <span style="color:#a4a8b0">1/125 ISO 100</span>
+              </div>
+              <div class="hero-vf-photo">
+                <img src="assets/samples/x2d-4-3.jpg" alt="徕卡 4:3 取景样张">
+              </div>
+              <div class="hero-vf-secondary">
+                <img src="assets/samples/xpan-65-24.jpg" alt="XPAN 65:24 宽幅样张">
+              </div>
+              <div class="hero-fov-row">
+                <span>0.6×</span>
+                <span class="act">23mm</span>
+                <span>2×</span>
+                <span>5×</span>
+                <span>10×</span>
+              </div>
+              <div class="hero-shutter-bar">
+                <div class="mini-thumb"><img src="assets/samples/starburst.jpg" alt="相册缩略图"></div>
+                <div class="mini-shutter"><i></i></div>
+                <div class="mini-h">✦<small>效果</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dual Editions -->
+    <section id="editions">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Two Editions · Coexist Freely</span>
+          <h2>双版本架构，按需选择或同时安装</h2>
+          <p>两个版本拥有独立的 Bundle ID、URL Scheme、App Group 和沙盒相册目录，可在同一台 iPhone 上并行共存、互不覆盖。</p>
+        </div>
+        <div class="editions-grid">
+          <div class="edition-card fusion">
+            <div class="edition-top">
+              <img src="assets/icons/fusion-default.png" alt="融合版图标">
+              <div>
+                <h3>融合版 · Hassle×Leica</h3>
+                <span>双系统旗舰 · 顶部一键切换 LEICA ↔ HASSEL</span>
+              </div>
+            </div>
+            <ul class="edition-list">
+              <li>完整徕卡系统：经典/生动、12.5M/50M、Smart FOV、ESP 背屏、大头贴、一瞬 M9、人像虚化</li>
+              <li>完整哈苏系统：XPAN 65:24 / X2D II、LUNA.4I AI HDR、LUNA.FR、星芒、9 大模式、3D LUT</li>
+              <li>16 款水印画框（6 款徕卡 + 哈苏经典 + XPAN 电影 + 5 款圣诞限定）</li>
+              <li>13 款应用图标（双镜融合 + 6 款徕卡 + 哈苏默认 + 5 款 Noel）</li>
+              <li>6 款双品牌 WidgetKit 桌面小部件</li>
+            </ul>
+            <div class="edition-meta">
+              <span>Bundle ID: <code>com.tony.hassleleica.ios</code></span>
+              <span>大小: <strong>12.47 MiB</strong></span>
+            </div>
+            <a class="btn btn-fusion" href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/HassleLeicaKamIOS-Fusion-v1.0.0.ipa">下载融合版 IPA</a>
+          </div>
+
+          <div class="edition-card leica">
+            <div class="edition-top">
+              <img src="assets/icons/leica-classic.png" alt="单独徕卡版图标">
+              <div>
+                <h3>单独徕卡版 · Leica Kam</h3>
+                <span>纯净徕卡体验 · 轻量 1.75 MB</span>
+              </div>
+            </div>
+            <ul class="edition-list">
+              <li>纯粹徕卡红标 <code>#E20613</code> 界面、红标开机光影与 M 旁轴 / SL 机械快门声效</li>
+              <li>完整覆盖 <code>leica-camera-port-fix</code> 全部移植特性与背屏 ESP 操作逻辑</li>
+              <li>7 大拍摄模式（拍照 / 人像 / 一瞬M9 / 大头贴 / 专业 / 夜景 / 实况）</li>
+              <li>6 款专属徕卡水印画框 + 6 款徕卡原创高精图标</li>
+              <li>6 款纯净徕卡 WidgetKit 桌面小部件</li>
+            </ul>
+            <div class="edition-meta">
+              <span>Bundle ID: <code>com.tony.leicakam.ios</code></span>
+              <span>大小: <strong>1.75 MiB</strong></span>
+            </div>
+            <a class="btn btn-leica" href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/LeicaKamIOS-Standalone-v1.0.0.ipa">下载单独徕卡版 IPA</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Highlights -->
+    <section id="highlights">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Engineered for iOS</span>
+          <h2>原生重构，不只是界面换皮</h2>
+          <p>把安卓移植补丁里最受好评的细节与哈苏工程完整迁移到 Apple 原生影像框架上。</p>
+        </div>
+        <div class="highlights-grid">
+          <div class="card"><span class="card-tag">SMART FOV</span><h3>原生焦段记忆与循环</h3><p>拍照模式 <code>1×</code> 连续点击循环 23 / 28 / 35mm，人像模式 <code>2×</code> 在 46 / 75mm 之间往返，长焦 <code>10×↔20×</code> 切换并短暂浮出毫米提示。</p></div>
+          <div class="card"><span class="card-tag">REAR ESP 16:10</span><h3>背屏紧凑取景与互斥菜单</h3><p>一键进入 16:10 背屏取景，支持补光灯常亮光环与轻点拍照。下拉菜单展开时收起底部拍摄区；画幅选择后自动返回上级菜单并保持展开。</p></div>
+          <div class="card"><span class="card-tag">MAGIC WAND</span><h3>魔棒双标签：滤镜 + 美颜</h3><p>完整保留原生奶油 / 清新等滤镜与徕卡经典、生动、M9、黑白高对比配方；美颜标签提供磨皮、焕亮、红润实时滑块。</p></div>
+          <div class="card"><span class="card-tag">PORTRAIT BOKEH</span><h3>Vision 人像虚化重编辑</h3><p>成片预览内置基于 <code>VNGeneratePersonSegmentationRequest</code> 的虚化编辑器，<code>f/1.4–f/16</code> 光圈无级调节，搭配 4 枚大师镜头风格。</p></div>
+          <div class="card"><span class="card-tag">LEICA M9 INSTANT</span><h3>徕卡一瞬 M9 CCD</h3><p>提供专属一瞬 M9 拍摄模式与相册一键增强按钮，模拟 CCD 微反差、高光滚降与细腻有机颗粒，配专属暖白画廊边框。</p></div>
+          <div class="card"><span class="card-tag">IMAGEIO EXIF</span><h3>机型回显与真实 EXIF 写入</h3><p>可选 <code>Xiaomi 17 Ultra by Leica</code>、<code>LEITZPHONE powered by Xiaomi</code>、<code>Xiaomi 17 Pro Max</code>、<code>LEICA M11-P</code> 或自定义机型，真实写入 JPEG EXIF。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Viewfinder Simulator -->
+    <section id="preview">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Interactive Preview</span>
+          <h2>双系统在线取景器模拟</h2>
+          <p>直接切换 <strong>LEICA / HASSEL</strong> 双品牌系统、<code>经典 / 生动</code>、<code>12.5M / 50M</code>、<strong>ESP 背屏 16:10</strong>、Smart FOV 焦段循环、魔棒滤镜与美颜滑块，体验真实交互逻辑。</p>
+        </div>
+
+        <div id="sim-shell" class="sim-shell">
+          <div class="sim-toolbar">
+            <div class="seg-group">
+              <button class="chip active" data-brand="leica">LEICA 徕卡</button>
+              <button class="chip orange" data-brand="hassel">HASSEL 哈苏</button>
+              <span id="leica-controls" class="seg-group">
+                <button class="chip active" id="btn-look">经典</button>
+                <button class="chip gold" id="btn-res">12.5M</button>
+                <button class="chip" id="btn-rear">ESP 背屏</button>
+                <button class="chip gold" id="btn-halo" style="display:none">补光灯关</button>
+                <button class="chip" id="btn-rear-menu" style="display:none">背屏菜单 ▾</button>
+              </span>
+              <span id="hassel-controls" class="seg-group" style="display:none">
+                <button class="chip orange active" data-h-ratio="xpan">XPAN 65:24</button>
+                <button class="chip orange" data-h-ratio="x2d-4-3">X2D 4:3</button>
+                <button class="chip orange" data-h-ratio="x2d-16-9">X2D 16:9</button>
+                <button class="chip gold active" id="btn-moss">苔绿机身</button>
+                <button class="chip gold active" id="btn-hdr">AI HDR</button>
+                <button class="chip" id="btn-fr">LUNA.FR</button>
+                <button class="chip gold" id="btn-star">光圈关</button>
+              </span>
+            </div>
+            <div class="seg-group" id="fov-bar">
+              <button class="chip" data-fov="0.6x">0.6×</button>
+              <button class="chip active" data-fov="1x">1× (23mm)</button>
+              <button class="chip" data-fov="2x">2× (46/75)</button>
+              <button class="chip" data-fov="5x">5×</button>
+              <button class="chip" data-fov="10x">10×/20×</button>
+            </div>
+          </div>
+
+          <div class="sim-stage">
+            <div id="sim-vf" class="sim-vf">
+              <img id="sim-img" src="assets/samples/x2d-4-3.jpg" alt="模拟取景画面">
+              <div class="grid-lines"></div>
+              <div id="sim-starburst" class="starburst-overlay">
+                <div class="star-node" style="left:28%;top:36%"><span class="diag"></span><span class="diag d2"></span></div>
+                <div class="star-node" style="left:66%;top:28%"><span class="diag"></span><span class="diag d2"></span></div>
+                <div class="star-node" style="left:51%;top:52%"><span class="diag"></span><span class="diag d2"></span></div>
+              </div>
+              <div id="sim-fr-box" class="luna-fr-box"></div>
+              <div id="sim-fr-tip" class="luna-fr-tip">✦ 主体居中 · 推荐 vivo 蔡司</div>
+              <div id="focal-toast" class="focal-toast">23mm</div>
+            </div>
+          </div>
+
+          <!-- Rear Dropdown Menu (mutually exclusive) -->
+          <div id="rear-menu-box" class="rear-menu-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
+              <span style="color:#fff;font-weight:700">● 背屏快捷菜单（原生互斥规则 · 画幅选后返回上级）</span>
+              <button class="chip" id="btn-rear-back" style="display:none">‹ 返回上级菜单</button>
+            </div>
+            <div id="rear-menu-main" class="rear-menu-grid">
+              <button class="rear-tile" id="btn-open-aspect">画幅<strong id="rear-aspect-val">4:3</strong></button>
+              <button class="rear-tile" id="btn-rear-res-tile">分辨率<strong id="rear-res-val">12.5M</strong></button>
+              <button class="rear-tile" id="btn-rear-halo-tile">补光灯<strong id="rear-halo-val">关</strong></button>
+            </div>
+            <div id="rear-menu-aspect" class="rear-menu-grid" style="display:none">
+              <button class="rear-tile" data-pick-aspect="4:3"><strong>4:3</strong>标准画幅</button>
+              <button class="rear-tile" data-pick-aspect="3:2"><strong>3:2</strong>徕卡经典</button>
+              <button class="rear-tile" data-pick-aspect="16:10"><strong>16:10</strong>背屏全宽</button>
+            </div>
+          </div>
+
+          <!-- Magic-Wand Dual-Tab Subpanel -->
+          <div class="sim-subpanel">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div class="seg-group">
+                <button class="chip active" id="tab-filter">滤镜</button>
+                <button class="chip" id="tab-beauty">美颜</button>
+              </div>
+              <span id="sim-status" style="font-size:12px;color:var(--muted)">当前：徕卡经典 · 12.5M · 23mm</span>
+            </div>
+            <div id="panel-filter">
+              <div id="sim-presets" class="sim-presets"></div>
+            </div>
+            <div id="panel-beauty" style="display:none">
+              <div class="sliders-grid">
+                <div class="slider-row"><span>磨皮</span><input id="b-smooth" type="range" min="0" max="100" value="0"></div>
+                <div class="slider-row"><span>焕亮</span><input id="b-bright" type="range" min="0" max="100" value="0"></div>
+                <div class="slider-row"><span>红润</span><input id="b-warm" type="range" min="0" max="100" value="0"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-bottom">
+            <div class="seg-group">
+              <button class="btn btn-secondary" style="padding:8px 14px;font-size:12px" id="btn-boot-leica">徕卡红标开机光影</button>
+              <button class="btn btn-secondary" style="padding:8px 14px;font-size:12px" id="btn-boot-x2d">X2D II 开机光影</button>
+            </div>
+            <button class="sim-shutter-btn" id="btn-shutter-sim" title="模拟按下快门"><span></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Post-Capture Editor Demo -->
+    <section id="editor">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Post-Capture Editor &amp; EXIF</span>
+          <h2>人像虚化编辑、一瞬 M9 增强与机型回显</h2>
+          <p>拖动光圈滑块预览 <code>f/1.4 – f/16</code> 景深变化，切换大师镜头与设备身份，实时查看写入 JPEG 的 EXIF <code>Make / Model</code> 信息。</p>
+        </div>
+        <div class="editor-grid">
+          <div class="editor-stage">
+            <img id="ed-bg" class="editor-bg" src="assets/samples/x2d-4-3.jpg" alt="虚化背景层">
+            <img id="ed-fg" class="editor-fg" src="assets/samples/x2d-4-3.jpg" alt="清晰主体层">
+            <div class="editor-exif-overlay">
+              <div>
+                <strong id="ed-model-out" style="color:var(--gold)">Xiaomi 17 Ultra by Leica</strong>
+                <div id="ed-make-out" style="font-size:11px;color:var(--muted)">Make: Xiaomi · Lens: Summilux-M 23mm</div>
+              </div>
+              <div style="text-align:right;font-family:ui-monospace,monospace">
+                <strong id="ed-fstop-out">f/2.0</strong>
+                <div id="ed-m9-badge" style="font-size:10.5px;color:#ffadb2">标准成片</div>
+              </div>
+            </div>
+          </div>
+          <div class="editor-panel">
+            <div>
+              <label>光圈虚化调节：<strong id="ed-fstop-label" style="color:var(--gold)">f/2.0</strong></label>
+              <input id="ed-fstop" type="range" min="1.4" max="16" step="0.2" value="2.0" style="width:100%;accent-color:var(--red)">
+            </div>
+            <div>
+              <label>大师镜头光学风格</label>
+              <div class="seg-group" id="ed-lenses">
+                <button class="chip active" data-lens="none">默认</button>
+                <button class="chip" data-lens="35bw">35mm 黑白</button>
+                <button class="chip" data-lens="50swirl">50mm 旋焦</button>
+                <button class="chip" data-lens="75port">75mm 肖像</button>
+                <button class="chip" data-lens="90soft">90mm 柔焦</button>
+              </div>
+            </div>
+            <div>
+              <label>水印与 EXIF 机型身份（DisplayIdentity）</label>
+              <select id="ed-identity" class="editor-select">
+                <option value="Xiaomi 17 Ultra by Leica|Xiaomi">Xiaomi 17 Ultra by Leica (Make: Xiaomi)</option>
+                <option value="LEITZPHONE powered by Xiaomi|Leica">LEITZPHONE powered by Xiaomi (Make: Leica)</option>
+                <option value="Xiaomi 17 Pro Max|Xiaomi">Xiaomi 17 Pro Max (Make: Xiaomi)</option>
+                <option value="Xiaomi 17 Pro|Xiaomi">Xiaomi 17 Pro (Make: Xiaomi)</option>
+                <option value="LEICA M11-P|Leica Camera AG">LEICA M11-P (Make: Leica Camera AG)</option>
+                <option value="LEICA M9|Leica Camera AG">LEICA M9 (Make: Leica Camera AG)</option>
+                <option value="iPhone|Apple">iPhone (Make: Apple)</option>
+              </select>
+            </div>
+            <div>
+              <button class="btn btn-leica" id="btn-ed-m9" style="width:100%">一键启用「徕卡一瞬 M9」CCD 增强</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 16 Watermark Frames -->
+    <section id="frames">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">16 Watermark &amp; Frame Styles</span>
+          <h2>16 款水印画框实时切换</h2>
+          <p>含 6 款徕卡专属画框（白框 / 黑框 / 四边画框 / 一瞬M9 / LEITZ 暗金框 / 大头贴模板框）与 9 款哈苏 / Noel 圣诞画框，预览页支持无损换框导出。</p>
+        </div>
+        <div class="frame-preview-box">
+          <div id="frame-chips" class="seg-group" style="justify-content:center"></div>
+          <div id="frame-canvas" class="frame-canvas">
+            <img src="assets/samples/xpan-65-24.jpg" alt="相框预览图">
+            <div class="frame-meta">
+              <strong id="frame-title">● Leica  ·  Xiaomi 17 Ultra by Leica</strong>
+              <span id="frame-sub">23mm  f/1.8  1/125s  ISO 100  ·  徕卡经典</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 Icons -->
+    <section id="icons">
+      <div class="container">
+        <div class="sec-head" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <span class="eyebrow">13 App Icons</span>
+            <h2>13 款原创应用图标预览</h2>
+            <p>全部为 1024×1024 纯 RGB 无透明通道 PNG。点击下方图标实时查看 iPhone 主屏幕效果。</p>
+          </div>
+          <div class="seg-group">
+            <button class="chip active" data-icon-filter="all">全部 13 款</button>
+            <button class="chip" data-icon-filter="leica">单独徕卡版 6 款</button>
+            <button class="chip orange" data-icon-filter="hassle">哈苏与圣诞 6 款</button>
+          </div>
+        </div>
+        <div class="icons-layout">
+          <div id="icons-grid" class="icons-grid"></div>
+          <div class="homescreen-mock">
+            <div class="hs-time">15:02</div>
+            <div class="hs-grid">
+              <div class="hs-app"><span class="dot"></span><span>照片</span></div>
+              <div class="hs-app"><span class="dot"></span><span>地图</span></div>
+              <div class="hs-app"><img id="hs-active-icon" src="assets/icons/fusion-default.png" alt="当前图标"><span id="hs-app-name">Hassle×Leica</span></div>
+              <div class="hs-app"><span class="dot"></span><span>设置</span></div>
+              <div class="hs-app"><span class="dot"></span><span>备忘录</span></div>
+              <div class="hs-app"><span class="dot"></span><span>天气</span></div>
+              <div class="hs-app"><span class="dot"></span><span>文件</span></div>
+              <div class="hs-app"><span class="dot"></span><span>音乐</span></div>
+            </div>
+            <div id="hs-caption" class="hs-caption">当前主屏幕图标：双镜融合</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 Widgets -->
+    <section id="widgets">
+      <div class="container">
+        <div class="sec-head" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <span class="eyebrow">WidgetKit · 6 Widgets</span>
+            <h2>6 款桌面小部件</h2>
+            <p>支持深色 / 浅色双主题，点击小部件通过 <code>hassleleica://</code> 或 <code>leicakam://</code> 一键直达对应拍摄模式。</p>
+          </div>
+          <div class="seg-group">
+            <button class="chip active" data-w-theme="dark">深色主题</button>
+            <button class="chip" data-w-theme="light">浅色主题</button>
+          </div>
+        </div>
+        <div id="widgets-grid" class="widgets-grid">
+          <div class="widget-card">
+            <div class="sprockets"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="w-film-photo"><img src="assets/samples/xpan-65-24.jpg" alt="胶片条小部件"></div>
+            <div class="w-meta"><span style="color:var(--red);font-weight:700">4:3 / 65:24</span><span>23mm f/1.8 1/125 ISO 100</span></div>
+            <div class="sprockets" style="margin-top:6px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="widget-card">
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+              <span>● HASSLE×LEICA · 快捷栏</span>
+              <span style="opacity:.68">AUTH</span>
+            </div>
+            <div class="w-quick-tiles">
+              <div><span style="color:var(--orange)">XPAN</span><small>65:24</small></div>
+              <div><span>X2D II</span><small>4:3</small></div>
+              <div><span style="color:var(--red)">徕卡</span><small>经典</small></div>
+              <div><span>M9</span><small>一瞬</small></div>
+            </div>
+          </div>
+          <div class="widget-card">
+            <div class="w-dial-wrap">
+              <div class="w-dial"><strong>AUTH</strong><span>徕卡经典</span></div>
+              <div class="w-preset-grid">
+                <span class="act">徕卡经典</span>
+                <span>哈苏电影</span>
+                <span>徕卡 M9</span>
+                <span>Portra 400</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download Center -->
+    <section id="download">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Download Center · v1.0.0</span>
+          <h2>下载无签名 IPA 与安装说明</h2>
+          <p>提供 GitHub 官方原链与国内加速镜像线路，附完整 SHA-256 校验值。</p>
+        </div>
+        <div class="dl-grid">
+          <div class="dl-card fusion">
+            <h3>融合版 · HassleLeicaKamIOS-Fusion-v1.0.0.ipa</h3>
+            <table class="dl-info-table">
+              <tr><td>应用名称</td><td><strong>Hassle×Leica</strong></td></tr>
+              <tr><td>Bundle ID</td><td><code>com.tony.hassleleica.ios</code></td></tr>
+              <tr><td>文件大小</td><td><code>12.47 MiB</code>（13,076,894 bytes）</td></tr>
+              <tr><td>包含内容</td><td>主程序 + 6 款小部件 + 13 款图标 + 8 组音效</td></tr>
+            </table>
+            <div class="sha-bar">
+              <span>SHA-256</span>
+              <code>490a6ac28fac525150f35dd9abcc7285e8b963a9867a8751c2bb6cf09868b9ac</code>
+              <button class="copy-mini" data-copy-sha="fusion">复制</button>
+            </div>
+            <a class="btn btn-fusion" href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/HassleLeicaKamIOS-Fusion-v1.0.0.ipa">GitHub 官方下载（融合版）</a>
+            <div class="mirror-row">
+              <a href="https://gh-proxy.com/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/HassleLeicaKamIOS-Fusion-v1.0.0.ipa">加速镜像 gh-proxy.com</a>
+              <a href="https://gh-proxy.org/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/HassleLeicaKamIOS-Fusion-v1.0.0.ipa">备用镜像 gh-proxy.org</a>
+            </div>
+          </div>
+
+          <div class="dl-card leica">
+            <h3>单独徕卡版 · LeicaKamIOS-Standalone-v1.0.0.ipa</h3>
+            <table class="dl-info-table">
+              <tr><td>应用名称</td><td><strong>Leica Kam</strong></td></tr>
+              <tr><td>Bundle ID</td><td><code>com.tony.leicakam.ios</code></td></tr>
+              <tr><td>文件大小</td><td><code>1.75 MiB</code>（1,835,577 bytes）</td></tr>
+              <tr><td>包含内容</td><td>主程序 + 6 款小部件 + 6 款图标 + 8 组音效</td></tr>
+            </table>
+            <div class="sha-bar">
+              <span>SHA-256</span>
+              <code>f2b7003c0ce3e02a960b509395a1671d89cc52106be3d4412f9cb0e5ae67f4fc</code>
+              <button class="copy-mini" data-copy-sha="standalone">复制</button>
+            </div>
+            <a class="btn btn-leica" href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/LeicaKamIOS-Standalone-v1.0.0.ipa">GitHub 官方下载（单独徕卡版）</a>
+            <div class="mirror-row">
+              <a href="https://gh-proxy.com/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/LeicaKamIOS-Standalone-v1.0.0.ipa">加速镜像 gh-proxy.com</a>
+              <a href="https://gh-proxy.org/https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/download/v1.0.0/LeicaKamIOS-Standalone-v1.0.0.ipa">备用镜像 gh-proxy.org</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-card">
+            <h4>1. Sideloadly（Windows / macOS）</h4>
+            <p>数据线连接 iPhone → 拖入任意 `.ipa` → 输入 Apple ID → 点击 Start 安装 → 前往「设置 → 通用 → VPN 与设备管理」信任证书。</p>
+          </div>
+          <div class="install-card">
+            <h4>2. TrollStore（巨魔商店推荐）</h4>
+            <p>下载 `.ipa` 后通过 TrollStore 直接永久安装，无 7 天续签限制，完整保留主程序与 6 款 WidgetKit 小部件 App Group 实时同步。</p>
+          </div>
+          <div class="install-card">
+            <h4>3. AltStore / SideStore</h4>
+            <p>导入 `.ipa` 至 My Apps 自动签名安装与续签。免费 Apple ID 环境下若限制 App Group，代码已内置沙盒回退不会闪退。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Boot Ceremony Modal -->
+  <div id="boot-modal" class="boot-modal">
+    <div>
+      <div id="boot-dot" class="boot-dot">Leica</div>
+      <div id="boot-title" style="letter-spacing:0.35em;font-size:16px;font-weight:700">L E I C A   K A M</div>
+      <div id="boot-sub" style="margin-top:6px;font-size:11px;color:var(--gold);letter-spacing:0.22em">v 1 . 0 . 0  ·  点击任意处关闭</div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">
+      <p>
+        <a href="https://github.com/tony-wang1992/LeicaHassleKamIOS">LeicaHassleKamIOS</a> ·
+        <a href="https://github.com/tony-wang1992/LeicaHassleKamIOS/releases/tag/v1.0.0">Release v1.0.0</a> ·
+        <a href="https://github.com/ziyuan-404/leica-camera-port-fix">参考项目：leica-camera-port-fix</a> ·
+        <a href="https://github.com/tony-wang1992/HassleKamIOS">HassleKamIOS</a>
+      </p>
+      <p style="margin-top:8px">MIT License · 非官方个人开源重构项目，Leica / Hasselblad / XPAN / X2D / Xiaomi 等名称与标识归各自权利人所有。</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

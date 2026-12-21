@@ -4,9 +4,11 @@ on:
   push:
     branches: [ main, master ]
     paths-ignore:
+      - 'docs/**'
       - '*.md'
       - 'LICENSE'
       - 'SHA256SUMS.txt'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 
 jobs:
