@@ -1,0 +1,177 @@
+name: LeicaHassleKamIOS
+options:
+  bundleIdPrefix: com.tony
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: "NO"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  # ==========================================================
+  # 1. Fusion Edition (Hassleblad × Leica)
+  # ==========================================================
+  HassleLeicaKamIOS:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources/Shared
+      - path: Sources/App
+      - path: Resources/FusionAssets.xcassets
+      - path: Resources/Sounds
+        buildPhase: resources
+    info:
+      path: Resources/Fusion/Info.plist
+      properties:
+        CFBundleDisplayName: "Hassle×Leica"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen:
+          UIColorName: ""
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        CFBundleURLTypes:
+          - CFBundleURLName: com.tony.hassleleica.url
+            CFBundleURLSchemes:
+              - hassleleica
+        NSCameraUsageDescription: "需要使用相机进行徕卡/哈苏双系统取景、手动参数控制与照片拍摄。"
+        NSPhotoLibraryAddUsageDescription: "需要将拍摄的成品照片、RAW（DNG）与实况视频保存到系统相册。"
+        NSPhotoLibraryUsageDescription: "需要访问相册以预览、编辑虚化、管理与删除您拍摄的照片。"
+        NSMotionUsageDescription: "需要使用陀螺仪与姿态传感器驱动实时水平仪和 XPAN 全景拍摄。"
+        NSMicrophoneUsageDescription: "Live Art 实况照片录制时可能需要采集环境音。"
+        LSSupportsOpeningDocumentsInPlace: true
+        UIFileSharingEnabled: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tony.hassleleica.ios
+        PRODUCT_NAME: HassleLeicaKamIOS
+        INFOPLIST_FILE: Resources/Fusion/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Resources/Fusion/HassleLeicaKamIOS.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) EDITION_FUSION"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "LeicaClassic LeicaRed LeicaSilver LeicaSafari LeicaM9 LeicaNoctilux HassleDefault NoelHat NoelSnow NoelPine NoelNordicRed NoelLaurel"
+    dependencies:
+      - target: HassleLeicaWidgets
+        embed: true
+        codeSign: false
+
+  HassleLeicaWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources/Shared
+      - path: Sources/Widgets
+    info:
+      path: Resources/Fusion/WidgetsInfo.plist
+      properties:
+        CFBundleDisplayName: "Hassle×Leica 小部件"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tony.hassleleica.ios.widgets
+        PRODUCT_NAME: HassleLeicaWidgets
+        INFOPLIST_FILE: Resources/Fusion/WidgetsInfo.plist
+        CODE_SIGN_ENTITLEMENTS: Resources/Fusion/HassleLeicaWidgets.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) EDITION_FUSION"
+        SKIP_INSTALL: YES
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+
+  # ==========================================================
+  # 2. Standalone Leica Edition (Pure Leica Kam)
+  # ==========================================================
+  LeicaKamIOS:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources/Shared
+      - path: Sources/App
+      - path: Resources/LeicaAssets.xcassets
+      - path: Resources/Sounds
+        buildPhase: resources
+    info:
+      path: Resources/Leica/Info.plist
+      properties:
+        CFBundleDisplayName: "Leica Kam"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen:
+          UIColorName: ""
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        CFBundleURLTypes:
+          - CFBundleURLName: com.tony.leicakam.url
+            CFBundleURLSchemes:
+              - leicakam
+        NSCameraUsageDescription: "需要使用相机进行徕卡光学取景、人像大师镜头、大头贴与照片拍摄。"
+        NSPhotoLibraryAddUsageDescription: "需要将拍摄的成品照片、RAW（DNG）与实况视频保存到系统相册。"
+        NSPhotoLibraryUsageDescription: "需要访问相册以预览、编辑人像虚化、M9 一瞬增强与管理照片。"
+        NSMotionUsageDescription: "需要使用陀螺仪与姿态传感器驱动实时水平仪。"
+        NSMicrophoneUsageDescription: "Live Art 实况照片录制时可能需要采集环境音。"
+        LSSupportsOpeningDocumentsInPlace: true
+        UIFileSharingEnabled: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tony.leicakam.ios
+        PRODUCT_NAME: LeicaKamIOS
+        INFOPLIST_FILE: Resources/Leica/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Resources/Leica/LeicaKamIOS.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) EDITION_LEICA_ONLY"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "LeicaRed LeicaSilver LeicaSafari LeicaM9 LeicaNoctilux"
+    dependencies:
+      - target: LeicaKamWidgets
+        embed: true
+        codeSign: false
+
+  LeicaKamWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources/Shared
+      - path: Sources/Widgets
+    info:
+      path: Resources/Leica/WidgetsInfo.plist
+      properties:
+        CFBundleDisplayName: "Leica Kam 小部件"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tony.leicakam.ios.widgets
+        PRODUCT_NAME: LeicaKamWidgets
+        INFOPLIST_FILE: Resources/Leica/WidgetsInfo.plist
+        CODE_SIGN_ENTITLEMENTS: Resources/Leica/LeicaKamWidgets.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) EDITION_LEICA_ONLY"
+        SKIP_INSTALL: YES
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework

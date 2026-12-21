@@ -1,0 +1,101 @@
+name: Build Unsigned iOS IPAs (Fusion & Standalone Leica v1.0.0)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths-ignore:
+      - '*.md'
+      - 'LICENSE'
+      - 'SHA256SUMS.txt'
+  workflow_dispatch:
+
+jobs:
+  build-ipas:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build Fusion Edition (HassleLeicaKamIOS + HassleLeicaWidgets)
+        run: |
+          xcodebuild \
+            -project LeicaHassleKamIOS.xcodeproj \
+            -scheme HassleLeicaKamIOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build-fusion \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+
+      - name: Verify Fusion Edition bundle
+        run: |
+          APP="build-fusion/Build/Products/Release-iphoneos/HassleLeicaKamIOS.app"
+          test -f "$APP/HassleLeicaKamIOS"
+          test -f "$APP/PlugIns/HassleLeicaWidgets.appex/HassleLeicaWidgets"
+          test -f "$APP/Assets.car"
+          lipo -info "$APP/HassleLeicaKamIOS"
+          lipo -info "$APP/PlugIns/HassleLeicaWidgets.appex/HassleLeicaWidgets"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons" "$APP/Info.plist" | head -n 60
+
+      - name: Package Fusion IPA
+        run: |
+          rm -rf Payload-fusion dist
+          mkdir -p Payload-fusion/Payload dist
+          cp -r build-fusion/Build/Products/Release-iphoneos/HassleLeicaKamIOS.app Payload-fusion/Payload/
+          (cd Payload-fusion && zip -r ../dist/HassleLeicaKamIOS-Fusion-v1.0.0.ipa Payload)
+          ls -lh dist/HassleLeicaKamIOS-Fusion-v1.0.0.ipa
+
+      - name: Build Standalone Leica Edition (LeicaKamIOS + LeicaKamWidgets)
+        run: |
+          xcodebuild \
+            -project LeicaHassleKamIOS.xcodeproj \
+            -scheme LeicaKamIOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build-leica \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+
+      - name: Verify Standalone Leica Edition bundle
+        run: |
+          APP="build-leica/Build/Products/Release-iphoneos/LeicaKamIOS.app"
+          test -f "$APP/LeicaKamIOS"
+          test -f "$APP/PlugIns/LeicaKamWidgets.appex/LeicaKamWidgets"
+          test -f "$APP/Assets.car"
+          lipo -info "$APP/LeicaKamIOS"
+          lipo -info "$APP/PlugIns/LeicaKamWidgets.appex/LeicaKamWidgets"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons" "$APP/Info.plist" | head -n 60
+
+      - name: Package Standalone Leica IPA
+        run: |
+          rm -rf Payload-leica
+          mkdir -p Payload-leica/Payload
+          cp -r build-leica/Build/Products/Release-iphoneos/LeicaKamIOS.app Payload-leica/Payload/
+          (cd Payload-leica && zip -r ../dist/LeicaKamIOS-Standalone-v1.0.0.ipa Payload)
+          ls -lh dist/LeicaKamIOS-Standalone-v1.0.0.ipa
+
+      - name: Generate SHA-256 Checksums
+        run: |
+          (cd dist && shasum -a 256 *.ipa > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload IPA Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LeicaHassleKamIOS-v1.0.0-ipas
+          path: |
+            dist/HassleLeicaKamIOS-Fusion-v1.0.0.ipa
+            dist/LeicaKamIOS-Standalone-v1.0.0.ipa
+            dist/SHA256SUMS.txt

@@ -1,0 +1,15 @@
+.DS_Store
+*.xcodeproj
+*.xcworkspace
+build/
+build-fusion/
+build-leica/
+Payload/
+Payload-fusion/
+Payload-leica/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+dist/*.ipa
+dist/SHA256SUMS.txt
