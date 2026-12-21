@@ -1,7 +1,20 @@
 import SwiftUI
+import UIKit
+
+final class AppOrientationDelegate: NSObject, UIApplicationDelegate {
+    static var orientationLock: UIInterfaceOrientationMask = .allButUpsideDown
+
+    func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        Self.orientationLock
+    }
+}
 
 @main
 struct HassleLeicaApp: App {
+    @UIApplicationDelegateAdaptor(AppOrientationDelegate.self) private var appDelegate
     @StateObject private var engine = CameraEngine()
     @State private var showBootOverlay: Bool = true
     @State private var bootPlaybackID: UUID = UUID()
@@ -52,6 +65,7 @@ struct HassleLeicaApp: App {
                 engine.handleDeepLink(url)
             }
             .onAppear {
+                engine.applyOrientationPolicy()
                 if !hasTriggeredColdBoot {
                     hasTriggeredColdBoot = true
                     SoundAndHapticsManager.shared.playBootChime(brand: engine.brandSystem)

@@ -156,6 +156,19 @@ final class CameraEngine: NSObject, ObservableObject {
     @Published var inAppPhotos: [StoredPhotoRecord] = []
     @Published var activeIcon: AppIconOption = .defaultIcon
 
+    // Orientation state (supports auto rotation + one-tap forced landscape/portrait)
+    @Published var orientationMode: ShootingOrientationMode = .auto {
+        didSet {
+            UserDefaults.standard.set(orientationMode.rawValue, forKey: "lh_orientationMode")
+            applyOrientationPolicy()
+        }
+    }
+    @Published var interfaceOrientation: UIInterfaceOrientation = .portrait
+    @Published var physicalOrientation: AVCaptureVideoOrientation = .portrait
+    var isLandscapeUI: Bool {
+        interfaceOrientation == .landscapeLeft || interfaceOrientation == .landscapeRight
+    }
+
     // Lenses
     @Published var availableLenses: [LensOption] = []
     @Published var activeLens: LensOption?
@@ -243,8 +256,14 @@ final class CameraEngine: NSObject, ObservableObject {
     private var liveClipURL: URL?
     private var liveClipStartTime: CMTime?
     private var liveClipTargetFinish: CFAbsoluteTime = 0
+    private var liveClipSize: CGSize = CGSize(width: 720, height: 960)
     private var pendingLiveBaseImage: UIImage?
     private var pendingLiveMeta: CapturedPhotoMeta?
+
+    // Queue-owned orientation state
+    private var activeVideoOrientation: AVCaptureVideoOrientation = .portrait
+    private var isLandscapePreview: Bool = false
+    private var pendingCaptureIsLandscape: Bool = false
 
     private var timerTask: DispatchWorkItem?
     private var pinchBaseZoom: CGFloat = 1.0
@@ -333,6 +352,10 @@ final class CameraEngine: NSObject, ObservableObject {
         if let raw = ud.string(forKey: "lh_photoStorageLocation"),
            let loc = PhotoStorageLocation(rawValue: raw) {
             photoStorageLocation = loc
+        }
+        if let raw = ud.string(forKey: "lh_orientationMode"),
+           let mode = ShootingOrientationMode(rawValue: raw) {
+            orientationMode = mode
         }
         SoundAndHapticsManager.shared.soundEnabled = soundEnabled
         SoundAndHapticsManager.shared.hapticsEnabled = hapticsEnabled
@@ -477,7 +500,16 @@ final class CameraEngine: NSObject, ObservableObject {
         if session.canAddOutput(videoOutput) {
             session.addOutput(videoOutput)
             if let connection = videoOutput.connection(with: .video), connection.isVideoOrientationSupported {
-                connection.videoOrientation = .portrait
+                connection.videoOrientation = activeVideoOrientation
+                if connection.isVideoMirroringSupported {
+                    connection.isVideoMirrored = isUsingFrontCamera
+                }
+            }
+        }
+        if let photoConn = photoOutput.connection(with: .video), photoConn.isVideoOrientationSupported {
+            photoConn.videoOrientation = activeVideoOrientation
+            if photoConn.isVideoMirroringSupported {
+                photoConn.isVideoMirrored = isUsingFrontCamera
             }
         }
 
@@ -610,6 +642,134 @@ final class CameraEngine: NSObject, ObservableObject {
         showBanner("分辨率已切换：\(leicaResolution.rawValue)")
     }
 
+    // MARK: - Orientation Policy & Landscape Shooting
+
+    static func currentWindowInterfaceOrientation() -> UIInterfaceOrientation {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let activeScene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+        return activeScene?.interfaceOrientation ?? .portrait
+    }
+
+    private static func avOrientation(from uiOrientation: UIInterfaceOrientation) -> AVCaptureVideoOrientation {
+        switch uiOrientation {
+        case .landscapeLeft: return .landscapeLeft
+        case .landscapeRight: return .landscapeRight
+        case .portraitUpsideDown: return .portraitUpsideDown
+        default: return .portrait
+        }
+    }
+
+    func applyOrientationPolicy(preferredRequest: UIInterfaceOrientationMask? = nil) {
+        let mask: UIInterfaceOrientationMask
+        switch orientationMode {
+        case .auto: mask = .allButUpsideDown
+        case .landscape: mask = .landscape
+        case .portrait: mask = .portrait
+        }
+        AppOrientationDelegate.orientationLock = mask
+
+        let applyOnMain = { [weak self] in
+            guard let self else { return }
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            for scene in scenes {
+                for window in scene.windows {
+                    window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+                }
+                let requestMask: UIInterfaceOrientationMask?
+                if let preferredRequest {
+                    requestMask = preferredRequest
+                } else {
+                    switch self.orientationMode {
+                    case .landscape:
+                        requestMask = (self.physicalOrientation == .landscapeLeft) ? .landscapeLeft : .landscapeRight
+                    case .portrait:
+                        requestMask = .portrait
+                    case .auto:
+                        requestMask = nil
+                    }
+                }
+                if let requestMask {
+                    scene.requestGeometryUpdate(UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: requestMask)) { _ in }
+                }
+            }
+        }
+        if Thread.isMainThread {
+            applyOnMain()
+        } else {
+            DispatchQueue.main.async(execute: applyOnMain)
+        }
+    }
+
+    func toggleLandscapeShooting() {
+        SoundAndHapticsManager.shared.tick()
+        if !isLandscapeUI {
+            orientationMode = .landscape
+            let target: UIInterfaceOrientationMask = (physicalOrientation == .landscapeLeft) ? .landscapeLeft : .landscapeRight
+            applyOrientationPolicy(preferredRequest: target)
+            showBanner("已切换横屏拍摄")
+        } else if physicalOrientation == .landscapeLeft || physicalOrientation == .landscapeRight {
+            orientationMode = .portrait
+            showBanner("已切换竖屏锁定")
+        } else {
+            orientationMode = .auto
+            applyOrientationPolicy(preferredRequest: .portrait)
+            showBanner("已返回竖屏拍摄")
+        }
+    }
+
+    func updateInterfaceOrientation(_ orientation: UIInterfaceOrientation) {
+        guard orientation == .portrait || orientation == .landscapeLeft || orientation == .landscapeRight else {
+            return
+        }
+        if Thread.isMainThread {
+            if self.interfaceOrientation != orientation {
+                self.interfaceOrientation = orientation
+            }
+        } else {
+            DispatchQueue.main.async {
+                if self.interfaceOrientation != orientation {
+                    self.interfaceOrientation = orientation
+                }
+            }
+        }
+
+        let av = Self.avOrientation(from: orientation)
+        let landscape = (av == .landscapeLeft || av == .landscapeRight)
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            guard !(self.isRecordingNightArt || self.isRecordingLiveClip || self.isRecordingPano) else { return }
+            self.activeVideoOrientation = av
+            self.isLandscapePreview = landscape
+            if let videoConn = self.videoOutput.connection(with: .video), videoConn.isVideoOrientationSupported {
+                videoConn.videoOrientation = av
+                if videoConn.isVideoMirroringSupported {
+                    videoConn.isVideoMirrored = self.isUsingFrontCamera
+                }
+            }
+            if let photoConn = self.photoOutput.connection(with: .video), photoConn.isVideoOrientationSupported {
+                photoConn.videoOrientation = av
+                if photoConn.isVideoMirroringSupported {
+                    photoConn.isVideoMirrored = self.isUsingFrontCamera
+                }
+            }
+        }
+    }
+
+    func updatePhysicalOrientation(_ orientation: AVCaptureVideoOrientation) {
+        if Thread.isMainThread {
+            if self.physicalOrientation != orientation {
+                self.physicalOrientation = orientation
+            }
+        } else {
+            DispatchQueue.main.async {
+                if self.physicalOrientation != orientation {
+                    self.physicalOrientation = orientation
+                }
+            }
+        }
+        updateInterfaceOrientation(Self.currentWindowInterfaceOrientation())
+    }
+
     // MARK: - Deep Link from Widgets
 
     func handleDeepLink(_ url: URL) {
@@ -653,6 +813,9 @@ final class CameraEngine: NSObject, ObservableObject {
             showBanner("已切换色彩：\(p.title)")
         } else if let modeRaw = items["mode"], let m = ShootingMode(rawValue: modeRaw) {
             showBanner("已切换：\(m.displayTitle)")
+        }
+        if let orientRaw = items["orientation"], let o = ShootingOrientationMode(rawValue: orientRaw) {
+            orientationMode = o
         }
     }
 
@@ -729,8 +892,12 @@ final class CameraEngine: NSObject, ObservableObject {
                     self.currentDevice = newDevice
                 }
                 if let conn = self.videoOutput.connection(with: .video), conn.isVideoOrientationSupported {
-                    conn.videoOrientation = .portrait
+                    conn.videoOrientation = self.activeVideoOrientation
                     if conn.isVideoMirroringSupported { conn.isVideoMirrored = (lens.position == .front) }
+                }
+                if let photoConn = self.photoOutput.connection(with: .video), photoConn.isVideoOrientationSupported {
+                    photoConn.videoOrientation = self.activeVideoOrientation
+                    if photoConn.isVideoMirroringSupported { photoConn.isVideoMirrored = (lens.position == .front) }
                 }
                 self.session.commitConfiguration()
                 self.syncDeviceCapabilities(newDevice)
@@ -881,16 +1048,38 @@ final class CameraEngine: NSObject, ObservableObject {
     func focusAt(normalizedPoint: CGPoint) {
         isAutoFocus = true
         SoundAndHapticsManager.shared.playFocusLock()
+        let nx = min(max(normalizedPoint.x, 0.0), 1.0)
+        let ny = min(max(normalizedPoint.y, 0.0), 1.0)
         sessionQueue.async { [weak self] in
-            guard let device = self?.currentDevice else { return }
+            guard let self, let device = self.currentDevice else { return }
+            let sensorPoint: CGPoint
+            if self.isUsingFrontCamera {
+                switch self.activeVideoOrientation {
+                case .landscapeRight: sensorPoint = CGPoint(x: 1.0 - nx, y: ny)
+                case .landscapeLeft: sensorPoint = CGPoint(x: nx, y: 1.0 - ny)
+                case .portraitUpsideDown: sensorPoint = CGPoint(x: 1.0 - ny, y: 1.0 - nx)
+                default: sensorPoint = CGPoint(x: ny, y: nx)
+                }
+            } else {
+                switch self.activeVideoOrientation {
+                case .landscapeRight: sensorPoint = CGPoint(x: nx, y: ny)
+                case .landscapeLeft: sensorPoint = CGPoint(x: 1.0 - nx, y: 1.0 - ny)
+                case .portraitUpsideDown: sensorPoint = CGPoint(x: 1.0 - ny, y: nx)
+                default: sensorPoint = CGPoint(x: ny, y: 1.0 - nx)
+                }
+            }
+            let clampedPoint = CGPoint(
+                x: min(max(sensorPoint.x, 0.0), 1.0),
+                y: min(max(sensorPoint.y, 0.0), 1.0)
+            )
             do {
                 try device.lockForConfiguration()
                 if device.isFocusPointOfInterestSupported {
-                    device.focusPointOfInterest = normalizedPoint
+                    device.focusPointOfInterest = clampedPoint
                     device.focusMode = .autoFocus
                 }
-                if device.isExposurePointOfInterestSupported, self?.isAutoExposure == true {
-                    device.exposurePointOfInterest = normalizedPoint
+                if device.isExposurePointOfInterestSupported, self.isAutoExposure {
+                    device.exposurePointOfInterest = clampedPoint
                     device.exposureMode = .autoExpose
                 }
                 device.unlockForConfiguration()
@@ -1060,6 +1249,22 @@ final class CameraEngine: NSObject, ObservableObject {
 
         sessionQueue.async { [weak self] in
             guard let self else { return }
+            let captureOrientation: AVCaptureVideoOrientation
+            if self.isLandscapePreview {
+                captureOrientation = self.activeVideoOrientation
+            } else if self.orientationMode == .portrait {
+                captureOrientation = .portrait
+            } else {
+                captureOrientation = self.physicalOrientation
+            }
+            if let photoConn = self.photoOutput.connection(with: .video), photoConn.isVideoOrientationSupported {
+                photoConn.videoOrientation = captureOrientation
+                if photoConn.isVideoMirroringSupported {
+                    photoConn.isVideoMirrored = self.isUsingFrontCamera
+                }
+            }
+            self.pendingCaptureIsLandscape = (captureOrientation == .landscapeLeft || captureOrientation == .landscapeRight)
+
             let settings: AVCapturePhotoSettings
             if self.shootingMode == .hqRaw,
                self.photoOutput.isAppleProRAWSupported,
@@ -1178,8 +1383,31 @@ final class CameraEngine: NSObject, ObservableObject {
         let outURL = FileManager.default.temporaryDirectory.appendingPathComponent("live_art_\(UUID().uuidString).mov")
         try? FileManager.default.removeItem(at: outURL)
 
-        let width = 720
-        let height = 960
+        let targetRatio: CGFloat
+        switch bodyMode {
+        case .xpan: targetRatio = 65.0 / 24.0
+        case .x2d: targetRatio = x2dAspect.aspectRatio(isLandscape: isLandscapePreview)
+        case .leicaRearCard: targetRatio = isLandscapePreview ? (16.0 / 10.0) : (10.0 / 16.0)
+        case .leicaMain: targetRatio = leicaAspect.outputAspectRatio(isLandscape: isLandscapePreview)
+        }
+
+        let width: Int
+        let height: Int
+        if isLandscapePreview {
+            let computedH = max(360, min(1280, Int(round(1280.0 / max(targetRatio, 0.25) / 2.0)) * 2))
+            if abs(targetRatio - 1.0) < 0.01 {
+                width = 960
+                height = 960
+            } else {
+                width = 1280
+                height = computedH
+            }
+        } else {
+            width = 720
+            height = max(280, min(1280, Int(round(720.0 / max(targetRatio, 0.25) / 2.0)) * 2))
+        }
+        liveClipSize = CGSize(width: width, height: height)
+
         guard let writer = try? AVAssetWriter(outputURL: outURL, fileType: .mov) else {
             captureStillPhoto()
             return
@@ -1231,13 +1459,18 @@ final class CameraEngine: NSObject, ObservableObject {
             var pb: CVPixelBuffer?
             CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pb)
             if let pixelBuffer = pb {
-                let targetSize = CGSize(width: 720, height: 960)
+                let targetSize = liveClipSize
                 let sx = targetSize.width / max(ciFrame.extent.width, 1)
                 let sy = targetSize.height / max(ciFrame.extent.height, 1)
                 let fit = min(sx, sy)
+                let scaledW = ciFrame.extent.width * fit
+                let scaledH = ciFrame.extent.height * fit
+                let offsetX = (targetSize.width - scaledW) / 2.0
+                let offsetY = (targetSize.height - scaledH) / 2.0
                 let scaled = ciFrame
                     .transformed(by: CGAffineTransform(translationX: -ciFrame.extent.minX, y: -ciFrame.extent.minY))
                     .transformed(by: CGAffineTransform(scaleX: fit, y: fit))
+                    .transformed(by: CGAffineTransform(translationX: offsetX, y: offsetY))
                 pipeline.ciContext.render(scaled, to: pixelBuffer)
                 adaptor.append(pixelBuffer, withPresentationTime: pts)
             }
@@ -1533,7 +1766,13 @@ extension CameraEngine: AVCaptureVideoDataOutputSampleBufferDelegate {
         }
 
         let rawCI = CIImage(cvPixelBuffer: pixelBuffer)
-        let cropped = pipeline.crop(rawCI, bodyMode: bodyMode, x2dAspect: x2dAspect, leicaAspect: leicaAspect)
+        let cropped = pipeline.crop(
+            rawCI,
+            bodyMode: bodyMode,
+            x2dAspect: x2dAspect,
+            leicaAspect: leicaAspect,
+            isLandscape: isLandscapePreview
+        )
 
         if framingAssistant.isEnabled && brandSystem == .hasselblad {
             let approxBrightness = max(0.05, min(0.95, 1.0 / (1.0 + Double(currentISO) * currentShutter * 6.0)))
@@ -1639,12 +1878,22 @@ extension CameraEngine: AVCapturePhotoCaptureDelegate {
             return
         }
 
+        let captureIsLandscape = pendingCaptureIsLandscape
         workQueue.async { [weak self] in
             guard let self else { return }
             defer { DispatchQueue.main.async { self.isCapturing = false } }
 
-            var working = self.pipeline.crop(ciRaw, bodyMode: meta.bodyMode, x2dAspect: meta.x2dAspect, leicaAspect: meta.leicaAspect)
-            if (meta.shootingMode == .hq || meta.shootingMode == .hqRaw), collectedHQ.count > 1,
+            var working = self.pipeline.crop(
+                ciRaw,
+                bodyMode: meta.bodyMode,
+                x2dAspect: meta.x2dAspect,
+                leicaAspect: meta.leicaAspect,
+                isLandscape: captureIsLandscape
+            )
+            if (meta.shootingMode == .hq || meta.shootingMode == .hqRaw),
+               collectedHQ.count > 1,
+               let firstHQ = collectedHQ.first,
+               (firstHQ.extent.width >= firstHQ.extent.height) == (working.extent.width >= working.extent.height),
                let blended = self.pipeline.blendMultiFrameHQ([working] + collectedHQ) {
                 working = blended
             }

@@ -15,6 +15,7 @@ struct PhotoGallerySheet: View {
     @ObservedObject var systemLibrary: SystemPhotoLibraryManager
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var activeTab: GalleryTab
     @State private var isEditing: Bool = false
@@ -32,11 +33,10 @@ struct PhotoGallerySheet: View {
         engine.brandSystem == .leica ? leicaRed : hassleOrange
     }
 
-    private let gridColumns = [
-        GridItem(.flexible(), spacing: 3),
-        GridItem(.flexible(), spacing: 3),
-        GridItem(.flexible(), spacing: 3)
-    ]
+    private var gridColumns: [GridItem] {
+        let count = verticalSizeClass == .compact ? 5 : 3
+        return Array(repeating: GridItem(.flexible(), spacing: 3), count: count)
+    }
 
     init(engine: CameraEngine, systemLibrary: SystemPhotoLibraryManager) {
         self.engine = engine
@@ -388,6 +388,7 @@ struct SystemPhotoDetailSheet: View {
     let onDeleted: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var fullImage: UIImage? = nil
     @State private var requestID: PHImageRequestID = PHInvalidImageRequestID
     @State private var isDeleting: Bool = false

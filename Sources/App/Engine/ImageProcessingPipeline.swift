@@ -61,7 +61,8 @@ final class ImageProcessingPipeline {
         _ image: CIImage,
         bodyMode: CameraBodyMode,
         x2dAspect: X2DAspectRatio,
-        leicaAspect: LeicaAspectRatio
+        leicaAspect: LeicaAspectRatio,
+        isLandscape: Bool = false
     ) -> CIImage {
         let extent = image.extent
         guard extent.width > 0, extent.height > 0 else { return image }
@@ -69,9 +70,9 @@ final class ImageProcessingPipeline {
         let targetRatio: CGFloat
         switch bodyMode {
         case .xpan: targetRatio = 65.0 / 24.0
-        case .x2d: targetRatio = x2dAspect.outputAspectRatio
-        case .leicaRearCard: targetRatio = 10.0 / 16.0
-        case .leicaMain: targetRatio = leicaAspect.outputAspectRatio
+        case .x2d: targetRatio = x2dAspect.aspectRatio(isLandscape: isLandscape)
+        case .leicaRearCard: targetRatio = isLandscape ? (16.0 / 10.0) : (10.0 / 16.0)
+        case .leicaMain: targetRatio = leicaAspect.outputAspectRatio(isLandscape: isLandscape)
         }
 
         let currentRatio = extent.width / extent.height
@@ -793,10 +794,15 @@ final class ImageProcessingPipeline {
         attr.draw(at: CGPoint(x: center.x - sz.width / 2.0, y: center.y - sz.height / 2.0))
     }
 
+    private func frameScaleRef(width w: CGFloat, height h: CGFloat) -> CGFloat {
+        w > h ? min(w, h * 1.32) : w
+    }
+
     private func drawLeicaClassicFrame(image: UIImage, meta: CapturedPhotoMeta, isDark: Bool) -> UIImage {
         let w = image.size.width
         let h = image.size.height
-        let barH = round(max(w * 0.115, 92))
+        let ref = frameScaleRef(width: w, height: h)
+        let barH = round(max(ref * 0.115, 92))
         let canvas = CGSize(width: w, height: h + barH)
 
         let fmt = UIGraphicsImageRendererFormat()
@@ -808,12 +814,12 @@ final class ImageProcessingPipeline {
             ctx.fill(CGRect(origin: .zero, size: canvas))
             image.draw(in: CGRect(x: 0, y: 0, width: w, height: h))
 
-            let pad = round(w * 0.04)
+            let pad = round(ref * 0.04)
             let primary = isDark ? UIColor(white: 0.95, alpha: 1) : UIColor(white: 0.09, alpha: 1)
             let secondary = isDark ? UIColor(white: 0.58, alpha: 1) : UIColor(white: 0.45, alpha: 1)
-            let titleFont = UIFont.systemFont(ofSize: max(18, w * 0.025), weight: .bold)
-            let subFont = UIFont.systemFont(ofSize: max(12, w * 0.015), weight: .regular)
-            let exifFont = UIFont.monospacedDigitSystemFont(ofSize: max(15, w * 0.020), weight: .semibold)
+            let titleFont = UIFont.systemFont(ofSize: max(18, ref * 0.025), weight: .bold)
+            let subFont = UIFont.systemFont(ofSize: max(12, ref * 0.015), weight: .regular)
+            let exifFont = UIFont.monospacedDigitSystemFont(ofSize: max(15, ref * 0.020), weight: .semibold)
 
             let titleAttr = NSAttributedString(string: meta.deviceIdentityName, attributes: [.font: titleFont, .foregroundColor: primary])
             let subAttr = NSAttributedString(string: "\(meta.leicaColorLookLabel)  ·  \(meta.resolutionModeLabel)", attributes: [.font: subFont, .foregroundColor: secondary])
@@ -829,21 +835,29 @@ final class ImageProcessingPipeline {
             exifAttr.draw(at: CGPoint(x: rightX, y: h + barH * 0.25))
             dateAttr.draw(at: CGPoint(x: rightX, y: h + barH * 0.58))
 
-            let divX = rightX - pad * 0.55
-            (isDark ? UIColor(white: 0.28, alpha: 1) : UIColor(white: 0.80, alpha: 1)).setFill()
-            cg.fill(CGRect(x: divX, y: h + barH * 0.26, width: max(1.8, w * 0.002), height: barH * 0.48))
+            let leftMaxRight = pad + max(titleAttr.size().width, subAttr.size().width)
+            let dotR = min(barH * 0.29, max(20, ref * 0.028))
+            let preferredDivX = rightX - pad * 0.55
+            let divX = max(leftMaxRight + pad * 0.4, preferredDivX)
+            if divX < rightX - 6 {
+                (isDark ? UIColor(white: 0.28, alpha: 1) : UIColor(white: 0.80, alpha: 1)).setFill()
+                cg.fill(CGRect(x: divX, y: h + barH * 0.26, width: max(1.8, ref * 0.002), height: barH * 0.48))
+            }
 
-            let dotR = min(barH * 0.29, max(20, w * 0.028))
-            drawLeicaRedDot(cg: cg, center: CGPoint(x: divX - pad * 0.55 - dotR, y: h + barH * 0.5), radius: dotR)
+            let dotCenterX = divX - pad * 0.55 - dotR
+            if dotCenterX - dotR > leftMaxRight + 8 {
+                drawLeicaRedDot(cg: cg, center: CGPoint(x: dotCenterX, y: h + barH * 0.5), radius: dotR)
+            }
         }
     }
 
     private func drawLeicaFilmFrame(image: UIImage, meta: CapturedPhotoMeta) -> UIImage {
         let w = image.size.width
         let h = image.size.height
-        let side = round(w * 0.045)
-        let top = round(w * 0.045)
-        let bot = round(max(w * 0.145, h * 0.115))
+        let ref = frameScaleRef(width: w, height: h)
+        let side = round(ref * 0.045)
+        let top = round(ref * 0.045)
+        let bot = round(max(ref * 0.145, h * 0.115))
         let canvas = CGSize(width: w + side * 2, height: h + top + bot)
 
         let fmt = UIGraphicsImageRendererFormat()
@@ -855,12 +869,12 @@ final class ImageProcessingPipeline {
             ctx.fill(CGRect(origin: .zero, size: canvas))
             image.draw(in: CGRect(x: side, y: top, width: w, height: h))
 
-            let dotR = min(bot * 0.21, max(18, w * 0.024))
+            let dotR = min(bot * 0.21, max(18, ref * 0.024))
             let dotCenter = CGPoint(x: canvas.width / 2.0, y: top + h + bot * 0.34)
             drawLeicaRedDot(cg: cg, center: dotCenter, radius: dotR)
 
-            let titleFont = UIFont.systemFont(ofSize: max(16, w * 0.021), weight: .semibold)
-            let exifFont = UIFont.monospacedDigitSystemFont(ofSize: max(12, w * 0.0145), weight: .regular)
+            let titleFont = UIFont.systemFont(ofSize: max(16, ref * 0.021), weight: .semibold)
+            let exifFont = UIFont.monospacedDigitSystemFont(ofSize: max(12, ref * 0.0145), weight: .regular)
             let title = NSAttributedString(string: meta.deviceIdentityName, attributes: [.font: titleFont, .foregroundColor: UIColor(white: 0.11, alpha: 1)])
             let exif = NSAttributedString(string: "\(meta.exifLine)  ·  \(meta.presetName)", attributes: [.font: exifFont, .foregroundColor: UIColor(white: 0.42, alpha: 1)])
 
@@ -872,9 +886,10 @@ final class ImageProcessingPipeline {
     private func drawLeicaInstantM9Frame(image: UIImage, meta: CapturedPhotoMeta) -> UIImage {
         let w = image.size.width
         let h = image.size.height
-        let side = round(w * 0.055)
-        let top = round(w * 0.055)
-        let bot = round(max(w * 0.175, h * 0.135))
+        let ref = frameScaleRef(width: w, height: h)
+        let side = round(ref * 0.055)
+        let top = round(ref * 0.055)
+        let bot = round(max(ref * 0.175, h * 0.135))
         let canvas = CGSize(width: w + side * 2, height: h + top + bot)
 
         let fmt = UIGraphicsImageRendererFormat()
@@ -889,15 +904,15 @@ final class ImageProcessingPipeline {
 
             // Subtle inner film edge hairline
             UIColor(white: 0.16, alpha: 0.25).setStroke()
-            cg.setLineWidth(max(1.2, w * 0.0015))
+            cg.setLineWidth(max(1.2, ref * 0.0015))
             cg.stroke(CGRect(x: side, y: top, width: w, height: h))
 
             let barTop = top + h
-            let dotR = min(bot * 0.20, max(20, w * 0.025))
+            let dotR = min(bot * 0.20, max(20, ref * 0.025))
             drawLeicaRedDot(cg: cg, center: CGPoint(x: side + dotR, y: barTop + bot * 0.50), radius: dotR)
 
-            let titleFont = UIFont(name: "Georgia-Bold", size: max(20, w * 0.028)) ?? UIFont.boldSystemFont(ofSize: max(20, w * 0.028))
-            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, w * 0.0155), weight: .medium)
+            let titleFont = UIFont(name: "Georgia-Bold", size: max(20, ref * 0.028)) ?? UIFont.boldSystemFont(ofSize: max(20, ref * 0.028))
+            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, ref * 0.0155), weight: .medium)
             let df = DateFormatter()
             df.dateFormat = "yy / MM / dd"
 
@@ -905,7 +920,7 @@ final class ImageProcessingPipeline {
             let sub = NSAttributedString(string: "\(meta.deviceIdentityName)  ·  \(meta.exifLine)", attributes: [.font: subFont, .foregroundColor: UIColor(white: 0.40, alpha: 1)])
             let stamp = NSAttributedString(string: df.string(from: meta.timestamp), attributes: [.font: subFont, .foregroundColor: UIColor(red: 0.85, green: 0.26, blue: 0.10, alpha: 0.92)])
 
-            let textX = side + dotR * 2 + w * 0.026
+            let textX = side + dotR * 2 + ref * 0.026
             heading.draw(at: CGPoint(x: textX, y: barTop + bot * 0.28))
             sub.draw(at: CGPoint(x: textX, y: barTop + bot * 0.58))
             stamp.draw(at: CGPoint(x: canvas.width - side - stamp.size().width, y: barTop + bot * 0.34))
@@ -915,8 +930,9 @@ final class ImageProcessingPipeline {
     private func drawLeicaLeitzBadgeFrame(image: UIImage, meta: CapturedPhotoMeta) -> UIImage {
         let w = image.size.width
         let h = image.size.height
-        let side = round(w * 0.042)
-        let bot = round(max(w * 0.145, h * 0.115))
+        let ref = frameScaleRef(width: w, height: h)
+        let side = round(ref * 0.042)
+        let bot = round(max(ref * 0.145, h * 0.115))
         let canvas = CGSize(width: w + side * 2, height: h + side + bot)
 
         let fmt = UIGraphicsImageRendererFormat()
@@ -930,12 +946,12 @@ final class ImageProcessingPipeline {
 
             let gold = UIColor(red: 0.92, green: 0.78, blue: 0.50, alpha: 1)
             gold.withAlphaComponent(0.45).setStroke()
-            cg.setLineWidth(max(1.5, w * 0.002))
+            cg.setLineWidth(max(1.5, ref * 0.002))
             cg.stroke(CGRect(x: side * 0.5, y: side * 0.5, width: canvas.width - side, height: canvas.height - side))
 
             let barTop = side + h
-            let titleFont = UIFont.systemFont(ofSize: max(18, w * 0.025), weight: .bold)
-            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(12, w * 0.0145), weight: .regular)
+            let titleFont = UIFont.systemFont(ofSize: max(18, ref * 0.025), weight: .bold)
+            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(12, ref * 0.0145), weight: .regular)
             let mark = NSAttributedString(string: "LEITZ  WETZLAR  ·  \(meta.deviceIdentityName.uppercased())", attributes: [.font: titleFont, .foregroundColor: gold])
             let sub = NSAttributedString(string: "\(meta.exifLine)  ·  \(meta.presetName)", attributes: [.font: subFont, .foregroundColor: UIColor(white: 0.75, alpha: 1)])
             mark.draw(at: CGPoint(x: (canvas.width - mark.size().width) / 2.0, y: barTop + bot * 0.28))
@@ -946,9 +962,10 @@ final class ImageProcessingPipeline {
     private func drawLeicaStickerFrame(image: UIImage, meta: CapturedPhotoMeta, template: LeicaStickerTemplate) -> UIImage {
         let w = image.size.width
         let h = image.size.height
-        let side = round(w * 0.06)
-        let top = round(w * 0.08)
-        let bot = round(max(w * 0.19, h * 0.15))
+        let ref = frameScaleRef(width: w, height: h)
+        let side = round(ref * 0.06)
+        let top = round(ref * 0.08)
+        let bot = round(max(ref * 0.19, h * 0.15))
         let canvas = CGSize(width: w + side * 2, height: h + top + bot)
 
         let bg: UIColor
@@ -989,7 +1006,7 @@ final class ImageProcessingPipeline {
             if template == .leicaStrip {
                 // Film sprockets along top/bottom
                 UIColor(white: 0.22, alpha: 1).setFill()
-                let tw = max(12, w * 0.022)
+                let tw = max(12, ref * 0.022)
                 let th = max(8, top * 0.34)
                 var sx = side
                 while sx + tw < canvas.width - side {
@@ -1001,12 +1018,12 @@ final class ImageProcessingPipeline {
 
             image.draw(in: CGRect(x: side, y: top, width: w, height: h))
             accent.withAlphaComponent(0.6).setStroke()
-            cg.setLineWidth(max(2.0, w * 0.0028))
+            cg.setLineWidth(max(2.0, ref * 0.0028))
             cg.stroke(CGRect(x: side, y: top, width: w, height: h))
 
             let barTop = top + h
-            let headerFont = UIFont.systemFont(ofSize: max(18, w * 0.025), weight: .bold)
-            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, w * 0.015), weight: .medium)
+            let headerFont = UIFont.systemFont(ofSize: max(18, ref * 0.025), weight: .bold)
+            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, ref * 0.015), weight: .medium)
             let df = DateFormatter()
             df.dateFormat = "yyyy.MM.dd HH:mm"
 
@@ -1021,9 +1038,10 @@ final class ImageProcessingPipeline {
 
     private func drawClassicFrame(image: UIImage, meta: CapturedPhotoMeta, isDark: Bool, showBadge: String) -> UIImage {
         let imgSize = image.size
-        let sidePad = round(imgSize.width * 0.045)
-        let topPad = round(imgSize.width * 0.045)
-        let bottomH = round(max(imgSize.width * 0.145, imgSize.height * 0.115))
+        let ref = frameScaleRef(width: imgSize.width, height: imgSize.height)
+        let sidePad = round(ref * 0.045)
+        let topPad = round(ref * 0.045)
+        let bottomH = round(max(ref * 0.145, imgSize.height * 0.115))
         let canvas = CGSize(width: imgSize.width + sidePad * 2, height: imgSize.height + topPad + bottomH)
 
         let fmt = UIGraphicsImageRendererFormat()
@@ -1040,8 +1058,8 @@ final class ImageProcessingPipeline {
             let secondary = isDark ? UIColor(white: 0.62, alpha: 1) : UIColor(white: 0.44, alpha: 1)
             let orange = UIColor(red: 1.0, green: 0.416, blue: 0.0, alpha: 1.0)
 
-            let titleFont = UIFont.systemFont(ofSize: max(18, imgSize.width * 0.025), weight: .semibold)
-            let exifFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, imgSize.width * 0.016), weight: .regular)
+            let titleFont = UIFont.systemFont(ofSize: max(18, ref * 0.025), weight: .semibold)
+            let exifFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, ref * 0.016), weight: .regular)
             let bodyWord = meta.bodyMode == .xpan ? "X P A N" : "X 2 D  II"
             let title = NSAttributedString(string: "\(showBadge)   \(bodyWord)", attributes: [.font: titleFont, .foregroundColor: primary])
             let sub = NSAttributedString(string: "\(meta.exifLine)  ·  \(meta.presetName)", attributes: [.font: exifFont, .foregroundColor: secondary])
@@ -1051,8 +1069,8 @@ final class ImageProcessingPipeline {
             let totalH = ts.height + ss.height + titleFont.pointSize * 0.4
             let sy = barTop + (bottomH - totalH) / 2.0
 
-            let aw = max(24, imgSize.width * 0.032)
-            let ah = max(2.5, imgSize.width * 0.0028)
+            let aw = max(24, ref * 0.032)
+            let ah = max(2.5, ref * 0.0028)
             orange.setFill()
             ctx.fill(CGRect(x: (canvas.width - aw) / 2.0, y: sy - ah * 2.4, width: aw, height: ah))
             title.draw(at: CGPoint(x: (canvas.width - ts.width) / 2.0, y: sy))
@@ -1062,9 +1080,10 @@ final class ImageProcessingPipeline {
 
     private func drawXPANCinemaFrame(image: UIImage, meta: CapturedPhotoMeta) -> UIImage {
         let imgSize = image.size
-        let sidePad = round(imgSize.width * 0.035)
-        let topPad = round(imgSize.width * 0.068)
-        let bottomH = round(max(imgSize.width * 0.125, imgSize.height * 0.16))
+        let ref = frameScaleRef(width: imgSize.width, height: imgSize.height)
+        let sidePad = round(ref * 0.035)
+        let topPad = round(ref * 0.068)
+        let bottomH = round(max(ref * 0.125, imgSize.height * 0.16))
         let canvas = CGSize(width: imgSize.width + sidePad * 2, height: imgSize.height + topPad + bottomH)
 
         let fmt = UIGraphicsImageRendererFormat()
@@ -1074,7 +1093,7 @@ final class ImageProcessingPipeline {
             UIColor(red: 0.035, green: 0.035, blue: 0.038, alpha: 1).setFill()
             ctx.fill(CGRect(origin: .zero, size: canvas))
 
-            let tickW = max(10, imgSize.width * 0.013)
+            let tickW = max(10, ref * 0.013)
             let tickH = max(6, topPad * 0.28)
             let step = tickW * 2.4
             UIColor(white: 0.16, alpha: 1).setFill()
@@ -1089,8 +1108,8 @@ final class ImageProcessingPipeline {
 
             let barTop = topPad + imgSize.height
             let orange = UIColor(red: 1.0, green: 0.416, blue: 0.0, alpha: 1.0)
-            let titleFont = UIFont.systemFont(ofSize: max(18, imgSize.width * 0.024), weight: .bold)
-            let monoFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, imgSize.width * 0.015), weight: .medium)
+            let titleFont = UIFont.systemFont(ofSize: max(18, ref * 0.024), weight: .bold)
+            let monoFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, ref * 0.015), weight: .medium)
 
             let left = NSAttributedString(string: "XPAN 65:24  ·  \(meta.presetName)", attributes: [.font: titleFont, .foregroundColor: UIColor(white: 0.94, alpha: 1)])
             let right = NSAttributedString(string: meta.exifLine, attributes: [.font: monoFont, .foregroundColor: orange])
@@ -1102,7 +1121,8 @@ final class ImageProcessingPipeline {
 
     private func drawExifBarFrame(image: UIImage, meta: CapturedPhotoMeta) -> UIImage {
         let imgSize = image.size
-        let barH = round(max(imgSize.width * 0.095, 76))
+        let ref = frameScaleRef(width: imgSize.width, height: imgSize.height)
+        let barH = round(max(ref * 0.095, 76))
         let canvas = CGSize(width: imgSize.width, height: imgSize.height + barH)
 
         let fmt = UIGraphicsImageRendererFormat()
@@ -1114,19 +1134,19 @@ final class ImageProcessingPipeline {
             image.draw(in: CGRect(x: 0, y: 0, width: imgSize.width, height: imgSize.height))
 
             let barTop = imgSize.height
-            let pad = round(imgSize.width * 0.036)
-            let mainFont = UIFont.systemFont(ofSize: max(18, imgSize.width * 0.022), weight: .bold)
-            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, imgSize.width * 0.0145), weight: .medium)
-            let tinyFont = UIFont.systemFont(ofSize: max(11, imgSize.width * 0.0125), weight: .regular)
+            let pad = round(ref * 0.036)
+            let mainFont = UIFont.systemFont(ofSize: max(18, ref * 0.022), weight: .bold)
+            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, ref * 0.0145), weight: .medium)
+            let tinyFont = UIFont.systemFont(ofSize: max(11, ref * 0.0125), weight: .regular)
 
             let brand = NSAttributedString(string: "H  \(meta.bodyMode.rawValue)", attributes: [.font: mainFont, .foregroundColor: UIColor(white: 0.08, alpha: 1)])
             let subtitle = NSAttributedString(string: "HASSLE×LEICA  ·  \(meta.presetName)", attributes: [.font: tinyFont, .foregroundColor: UIColor(white: 0.45, alpha: 1)])
             brand.draw(at: CGPoint(x: pad, y: barTop + barH * 0.20))
             subtitle.draw(at: CGPoint(x: pad, y: barTop + barH * 0.56))
 
-            let divX = canvas.width - round(imgSize.width * 0.38)
+            let divX = canvas.width - round(ref * 0.38)
             UIColor(red: 1.0, green: 0.416, blue: 0.0, alpha: 1.0).setFill()
-            ctx.fill(CGRect(x: divX, y: barTop + barH * 0.24, width: max(2.5, imgSize.width * 0.0025), height: barH * 0.52))
+            ctx.fill(CGRect(x: divX, y: barTop + barH * 0.24, width: max(2.5, ref * 0.0025), height: barH * 0.52))
 
             let exif = NSAttributedString(string: meta.exifLine, attributes: [.font: subFont, .foregroundColor: UIColor(white: 0.12, alpha: 1)])
             let df = DateFormatter()
@@ -1139,8 +1159,9 @@ final class ImageProcessingPipeline {
 
     private func drawLunaBadgeFrame(image: UIImage, meta: CapturedPhotoMeta) -> UIImage {
         let imgSize = image.size
-        let side = round(imgSize.width * 0.04)
-        let bot = round(max(imgSize.width * 0.135, imgSize.height * 0.11))
+        let ref = frameScaleRef(width: imgSize.width, height: imgSize.height)
+        let side = round(ref * 0.04)
+        let bot = round(max(ref * 0.135, imgSize.height * 0.11))
         let canvas = CGSize(width: imgSize.width + side * 2, height: imgSize.height + side + bot)
 
         let fmt = UIGraphicsImageRendererFormat()
@@ -1153,8 +1174,8 @@ final class ImageProcessingPipeline {
 
             let barTop = side + imgSize.height
             let gold = UIColor(red: 0.95, green: 0.81, blue: 0.55, alpha: 1.0)
-            let titleFont = UIFont.systemFont(ofSize: max(18, imgSize.width * 0.025), weight: .bold)
-            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(12, imgSize.width * 0.014), weight: .regular)
+            let titleFont = UIFont.systemFont(ofSize: max(18, ref * 0.025), weight: .bold)
+            let subFont = UIFont.monospacedDigitSystemFont(ofSize: max(12, ref * 0.014), weight: .regular)
 
             let mark = NSAttributedString(string: "✦  L U N A . 4 I", attributes: [.font: titleFont, .foregroundColor: gold])
             let sub = NSAttributedString(string: "\(meta.isAIHDR ? "AI HDR  ·  " : "")\(meta.bodyMode.rawValue)  ·  \(meta.exifLine)  ·  \(meta.presetName)", attributes: [.font: subFont, .foregroundColor: UIColor(white: 0.78, alpha: 1)])
@@ -1171,9 +1192,10 @@ final class ImageProcessingPipeline {
 
     private func drawNoelFrame(image: UIImage, meta: CapturedPhotoMeta, theme: NoelFrameTheme) -> UIImage {
         let imgSize = image.size
-        let side = round(imgSize.width * 0.05)
-        let top = round(imgSize.width * 0.05)
-        let bot = round(max(imgSize.width * 0.16, imgSize.height * 0.13))
+        let ref = frameScaleRef(width: imgSize.width, height: imgSize.height)
+        let side = round(ref * 0.05)
+        let top = round(ref * 0.05)
+        let bot = round(max(ref * 0.16, imgSize.height * 0.13))
         let canvas = CGSize(width: imgSize.width + side * 2, height: imgSize.height + top + bot)
 
         let bgColor: UIColor
@@ -1231,7 +1253,7 @@ final class ImageProcessingPipeline {
                     UIColor(red: 0.42, green: 0.82, blue: 0.60, alpha: 0.16)
                 ]
                 for i in 0..<20 {
-                    let r = CGFloat(24 + drand48() * Double(imgSize.width * 0.05))
+                    let r = CGFloat(24 + drand48() * Double(ref * 0.05))
                     let cx = CGFloat(drand48()) * canvas.width
                     let cy = i < 7 ? CGFloat(drand48()) * top : (top + imgSize.height + CGFloat(drand48()) * bot)
                     cols[i % cols.count].setFill()
@@ -1239,7 +1261,7 @@ final class ImageProcessingPipeline {
                 }
             } else {
                 accent.withAlphaComponent(0.55).setStroke()
-                cg.setLineWidth(max(1.5, imgSize.width * 0.002))
+                cg.setLineWidth(max(1.5, ref * 0.002))
                 cg.stroke(CGRect(x: side * 0.45, y: top * 0.45, width: canvas.width - side * 0.9, height: canvas.height - top * 0.9))
             }
 
@@ -1247,8 +1269,8 @@ final class ImageProcessingPipeline {
             image.draw(in: photoRect)
 
             let barTop = top + imgSize.height
-            let titleFont = UIFont.systemFont(ofSize: max(18, imgSize.width * 0.025), weight: .semibold)
-            let exifFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, imgSize.width * 0.015), weight: .regular)
+            let titleFont = UIFont.systemFont(ofSize: max(18, ref * 0.025), weight: .semibold)
+            let exifFont = UIFont.monospacedDigitSystemFont(ofSize: max(13, ref * 0.015), weight: .regular)
             let titleStr = NSAttributedString(string: "✦  \(badgeTitle)  ✦", attributes: [.font: titleFont, .foregroundColor: textPrimary])
             let subStr = NSAttributedString(string: "\(meta.exifLine)  ·  \(meta.presetName)", attributes: [.font: exifFont, .foregroundColor: textSecondary])
             let totalH = titleStr.size().height + subStr.size().height + titleFont.pointSize * 0.4

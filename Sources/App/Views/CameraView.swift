@@ -1,4 +1,6 @@
 import SwiftUI
+import AVFoundation
+import UIKit
 import UniformTypeIdentifiers
 
 struct CameraView: View {
@@ -17,6 +19,7 @@ struct CameraView: View {
 
     // Leica Magic-Wand Effects & Rear Dropdown Menu states
     @State private var showEffectsPanel: Bool = false
+    @State private var showHasslePresetOverlay: Bool = false
     @State private var activeEffectTab: LeicaEffectTab = .filters
     @State private var showRearMenu: Bool = false
     @State private var showRearAspectSubmenu: Bool = false
@@ -30,7 +33,7 @@ struct CameraView: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? AppEdition.current.versionTag
     }
 
     init(engine: CameraEngine, isOnboardingActive: Bool = false, triggerBootCeremony: @escaping () -> Void) {
@@ -47,93 +50,77 @@ struct CameraView: View {
         return Color(red: 0.032, green: 0.032, blue: 0.036)
     }
 
-    private var viewfinderAspect: CGFloat {
-        switch engine.bodyMode {
-        case .xpan: return 65.0 / 24.0
-        case .x2d: return engine.x2dAspect.displayAspectRatio
-        case .leicaRearCard: return 10.0 / 16.0
-        case .leicaMain: return engine.leicaAspect.outputAspectRatio
+    private var iconRotationAngle: Angle {
+        guard !engine.isLandscapeUI else { return .zero }
+        switch motion.physicalOrientation {
+        case .landscapeRight: return .degrees(90)
+        case .landscapeLeft: return .degrees(-90)
+        default: return .zero
         }
     }
 
+    private func viewfinderAspect(isLandscape: Bool) -> CGFloat {
+        switch engine.bodyMode {
+        case .xpan: return 65.0 / 24.0
+        case .x2d: return engine.x2dAspect.aspectRatio(isLandscape: isLandscape)
+        case .leicaRearCard: return isLandscape ? (16.0 / 10.0) : (10.0 / 16.0)
+        case .leicaMain: return engine.leicaAspect.outputAspectRatio(isLandscape: isLandscape)
+        }
+    }
+
+    private func syncOrientationFromWindow() {
+        let current = CameraEngine.currentWindowInterfaceOrientation()
+        motion.interfaceOrientation = current
+        engine.updateInterfaceOrientation(current)
+    }
+
     var body: some View {
-        ZStack {
-            bodyBackground
-                .ignoresSafeArea()
-                .animation(.easeInOut(duration: 0.25), value: engine.brandSystem)
-                .animation(.easeInOut(duration: 0.25), value: engine.bodyMode)
+        GeometryReader { rootGeo in
+            let isLandscape = rootGeo.size.width > rootGeo.size.height
 
-            VStack(spacing: 8) {
-                if engine.isRearScreenMode {
-                    rearTopBar
+            ZStack {
+                bodyBackground
+                    .ignoresSafeArea()
+                    .animation(.easeInOut(duration: 0.25), value: engine.brandSystem)
+                    .animation(.easeInOut(duration: 0.25), value: engine.bodyMode)
+
+                if isLandscape {
+                    landscapeCameraLayout
                 } else {
-                    topBar
+                    portraitCameraLayout
                 }
 
-                viewfinderSection
-
-                if !showRearMenu {
-                    if !engine.isRearScreenMode {
-                        modeStrip
+                // Status toast banner
+                if let banner = engine.statusBanner {
+                    VStack {
+                        Text(banner)
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .overlay(Capsule().stroke(accent.opacity(0.65), lineWidth: 0.8))
+                            .padding(.top, isLandscape ? 12 : 52)
+                        Spacer()
                     }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .animation(.easeInOut(duration: 0.2), value: engine.statusBanner)
+                    .allowsHitTesting(false)
+                }
 
-                    if engine.brandSystem == .leica {
-                        leicaSmartFOVBar
-                        if engine.shootingMode == .leicaPortrait {
-                            portraitMasterLensStrip
-                        } else if engine.shootingMode == .leicaSticker {
-                            stickerTemplateStrip
-                        }
-                        if showEffectsPanel {
-                            leicaEffectsPanel
-                        }
-                        if engine.shootingMode == .leicaPro {
-                            manualControlBar
-                            if let control = selectedControl {
-                                manualSliderPanel(for: control)
-                            }
-                        }
-                    } else {
-                        hassleLensSelectorBar
-                        hasslePresetStrip
-                        manualControlBar
-                        if let control = selectedControl {
-                            manualSliderPanel(for: control)
-                        }
-                    }
-
-                    bottomShutterDeck
-                } else {
-                    rearDropdownMenuPanel
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                if engine.permissionDenied {
+                    permissionOverlay
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-
-            // Status toast banner
-            if let banner = engine.statusBanner {
-                VStack {
-                    Text(banner)
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .overlay(Capsule().stroke(accent.opacity(0.65), lineWidth: 0.8))
-                        .padding(.top, 52)
-                    Spacer()
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
-                .animation(.easeInOut(duration: 0.2), value: engine.statusBanner)
-                .allowsHitTesting(false)
-            }
-
-            if engine.permissionDenied {
-                permissionOverlay
+            .frame(width: rootGeo.size.width, height: rootGeo.size.height)
+            .onChange(of: rootGeo.size) { _ in
+                syncOrientationFromWindow()
             }
         }
         .onAppear {
+            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+            engine.applyOrientationPolicy()
+            syncOrientationFromWindow()
             if !isOnboardingActive {
                 engine.start()
                 motion.start()
@@ -143,11 +130,20 @@ struct CameraView: View {
             if !active {
                 engine.start()
                 motion.start()
+                syncOrientationFromWindow()
             }
         }
         .onDisappear {
+            UIDevice.current.endGeneratingDeviceOrientationNotifications()
             engine.stop()
             motion.stop()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            syncOrientationFromWindow()
+        }
+        .onChange(of: motion.physicalOrientation) { newOrientation in
+            engine.updatePhysicalOrientation(newOrientation)
+            syncOrientationFromWindow()
         }
         .fileImporter(
             isPresented: $showLUTImporter,
@@ -173,6 +169,537 @@ struct CameraView: View {
                 }
             )
         }
+    }
+
+    // MARK: - Portrait Camera Layout
+
+    private var portraitCameraLayout: some View {
+        VStack(spacing: 8) {
+            if engine.isRearScreenMode {
+                rearTopBar
+            } else {
+                topBar
+            }
+
+            viewfinderSection(isLandscape: false)
+
+            if !showRearMenu {
+                if !engine.isRearScreenMode {
+                    modeStrip
+                }
+
+                if engine.brandSystem == .leica {
+                    leicaSmartFOVBar
+                    if engine.shootingMode == .leicaPortrait {
+                        portraitMasterLensStrip
+                    } else if engine.shootingMode == .leicaSticker {
+                        stickerTemplateStrip
+                    }
+                    if showEffectsPanel {
+                        leicaEffectsPanel
+                    }
+                    if engine.shootingMode == .leicaPro {
+                        manualControlBar
+                        if let control = selectedControl {
+                            manualSliderPanel(for: control)
+                        }
+                    }
+                } else {
+                    hassleLensSelectorBar
+                    hasslePresetStrip
+                    manualControlBar
+                    if let control = selectedControl {
+                        manualSliderPanel(for: control)
+                    }
+                }
+
+                bottomShutterDeck
+            } else {
+                rearDropdownMenuPanel
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    // MARK: - Landscape Camera Layout (Ergonomic Horizontal HUD)
+
+    private var landscapeCameraLayout: some View {
+        HStack(spacing: 8) {
+            landscapeLeftRail
+
+            VStack(spacing: 6) {
+                ZStack(alignment: .bottom) {
+                    viewfinderSection(isLandscape: true)
+
+                    if showRearMenu {
+                        rearDropdownMenuPanel
+                            .padding(8)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else if engine.brandSystem == .leica && showEffectsPanel {
+                        leicaEffectsPanel
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                            .padding(8)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    } else if engine.brandSystem == .hasselblad && showHasslePresetOverlay {
+                        VStack(spacing: 6) {
+                            HStack {
+                                Text("哈苏色彩与 LUT")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundColor(.white)
+                                Spacer()
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.16)) { showHasslePresetOverlay = false }
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundColor(.white.opacity(0.65))
+                                }
+                            }
+                            hasslePresetStrip
+                        }
+                        .padding(10)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .padding(8)
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    } else {
+                        VStack(spacing: 6) {
+                            if engine.brandSystem == .leica && engine.shootingMode == .leicaPortrait {
+                                portraitMasterLensStrip
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color.black.opacity(0.55), in: Capsule())
+                            } else if engine.brandSystem == .leica && engine.shootingMode == .leicaSticker {
+                                stickerTemplateStrip
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color.black.opacity(0.55), in: Capsule())
+                            }
+
+                            if (engine.brandSystem == .leica && engine.shootingMode == .leicaPro) || engine.brandSystem == .hasselblad {
+                                VStack(spacing: 5) {
+                                    if let control = selectedControl {
+                                        manualSliderPanel(for: control)
+                                    }
+                                    manualControlBar
+                                }
+                                .padding(6)
+                                .background(Color.black.opacity(0.58), in: RoundedRectangle(cornerRadius: 10))
+                            }
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 8)
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    if !engine.isRearScreenMode {
+                        modeStrip
+                    } else {
+                        Text("ESP 背屏横幅取景")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(gold)
+                        Spacer()
+                    }
+                    Text("f/\(String(format: "%.1f", engine.currentAperture))  \(formatShutterShort(engine.currentShutter))  ISO \(engine.currentISO)")
+                        .font(.system(size: 9.5).monospacedDigit())
+                        .foregroundColor(.white.opacity(0.68))
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+
+            landscapeLensRail
+
+            landscapeShutterDeck
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+    }
+
+    private func orientationToggleButton(compact: Bool) -> some View {
+        let isLandscape = engine.isLandscapeUI
+        let iconName = isLandscape ? "rectangle.portrait.rotate" : "rectangle.landscape.rotate"
+        return Button {
+            engine.toggleLandscapeShooting()
+        } label: {
+            Image(systemName: iconName)
+                .font(.system(size: compact ? 13 : 12.5, weight: .semibold))
+                .foregroundColor(isLandscape ? .black : (motion.isPhysicallyLandscape ? gold : .white.opacity(0.84)))
+                .frame(width: compact ? 36 : nil, height: compact ? 30 : nil)
+                .padding(.horizontal, compact ? 0 : 6)
+                .padding(.vertical, compact ? 0 : 5)
+                .background(
+                    isLandscape ? accent : (motion.isPhysicallyLandscape ? gold.opacity(0.22) : Color.white.opacity(0.09)),
+                    in: Capsule()
+                )
+        }
+        .accessibilityLabel(isLandscape ? "切换竖屏拍摄" : "切换横屏拍摄")
+    }
+
+    private var landscapeLeftRail: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 9) {
+                if engine.isRearScreenMode {
+                    Button {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                            showRearMenu = false
+                            showRearAspectSubmenu = false
+                            engine.toggleRearScreenMode()
+                        }
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(width: 38, height: 32)
+                            .background(Color.white.opacity(0.12), in: Capsule())
+                    }
+
+                    Button {
+                        SoundAndHapticsManager.shared.tick()
+                        withAnimation(.spring(response: 0.25, dampingFraction: 0.82)) {
+                            if showRearMenu {
+                                if showRearAspectSubmenu {
+                                    showRearAspectSubmenu = false
+                                } else {
+                                    showRearMenu = false
+                                }
+                            } else {
+                                showRearMenu = true
+                                showRearAspectSubmenu = false
+                            }
+                        }
+                    } label: {
+                        Image(systemName: showRearMenu ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(showRearMenu ? .white : gold)
+                            .frame(width: 38, height: 30)
+                            .background(showRearMenu ? leicaRed : Color.white.opacity(0.12), in: Capsule())
+                    }
+
+                    Button {
+                        SoundAndHapticsManager.shared.tick()
+                        engine.rearFillLightHalo.toggle()
+                        engine.showBanner(engine.rearFillLightHalo ? "背屏补光灯常亮已开启" : "补光灯已关闭")
+                    } label: {
+                        Image(systemName: engine.rearFillLightHalo ? "sun.max.fill" : "sun.max")
+                            .font(.system(size: 13))
+                            .foregroundColor(engine.rearFillLightHalo ? gold : .gray)
+                            .frame(width: 38, height: 30)
+                            .background(Color.white.opacity(0.10), in: Capsule())
+                    }
+
+                    orientationToggleButton(compact: true)
+                } else {
+                    if AppEdition.current.supportsHasselblad {
+                        VStack(spacing: 3) {
+                            ForEach(CameraBrandSystem.availableCases) { brand in
+                                let active = engine.brandSystem == brand
+                                Button {
+                                    SoundAndHapticsManager.shared.tick()
+                                    withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                                        showRearMenu = false
+                                        showEffectsPanel = false
+                                        showHasslePresetOverlay = false
+                                        engine.brandSystem = brand
+                                    }
+                                } label: {
+                                    Text(brand == .leica ? "L" : "H")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundColor(active ? .white : .white.opacity(0.62))
+                                        .frame(width: 38, height: 24)
+                                        .background(active ? (brand == .leica ? leicaRed : hassleOrange) : Color.clear, in: Capsule())
+                                }
+                            }
+                        }
+                        .padding(2)
+                        .background(Color.white.opacity(0.10), in: Capsule())
+                    } else {
+                        Circle()
+                            .fill(leicaRed)
+                            .frame(width: 24, height: 24)
+                            .overlay(Text("L").font(.system(size: 10, weight: .bold)).foregroundColor(.white))
+                    }
+
+                    if engine.brandSystem == .leica {
+                        Button { engine.toggleLeicaLook() } label: {
+                            Text(engine.leicaColorLook.shortLabel)
+                                .font(.system(size: 9.5, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(width: 42, height: 26)
+                                .background(leicaRed.opacity(0.85), in: Capsule())
+                        }
+                        Button { engine.toggleLeicaResolution() } label: {
+                            Text(engine.leicaResolution.rawValue)
+                                .font(.system(size: 8.5, weight: .bold).monospacedDigit())
+                                .foregroundColor(engine.leicaResolution == .mp50 ? .black : .white.opacity(0.85))
+                                .frame(width: 42, height: 26)
+                                .background(engine.leicaResolution == .mp50 ? gold : Color.white.opacity(0.09), in: Capsule())
+                        }
+                        Button {
+                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                showRearMenu = false
+                                showRearAspectSubmenu = false
+                                engine.toggleRearScreenMode()
+                            }
+                        } label: {
+                            Image(systemName: "rectangle.inset.filled")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(.white.opacity(0.85))
+                                .frame(width: 38, height: 28)
+                                .background(Color.white.opacity(0.09), in: Capsule())
+                        }
+                    } else {
+                        Button {
+                            SoundAndHapticsManager.shared.tick()
+                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                engine.bodyMode = (engine.bodyMode == .xpan) ? .x2d : .xpan
+                            }
+                        } label: {
+                            Text(engine.bodyMode == .xpan ? "XPAN" : "X2D")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(width: 42, height: 26)
+                                .background(Color.white.opacity(0.11), in: Capsule())
+                        }
+                        Button {
+                            SoundAndHapticsManager.shared.tick()
+                            engine.aiHDREnabled.toggle()
+                            engine.showBanner(engine.aiHDREnabled ? "LUNA.4I AI HDR 已开启" : "LUNA.4I AI HDR 已关闭")
+                        } label: {
+                            Text("HDR")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(engine.aiHDREnabled ? .black : .white.opacity(0.75))
+                                .frame(width: 42, height: 26)
+                                .background(engine.aiHDREnabled ? gold : Color.white.opacity(0.08), in: Capsule())
+                        }
+                        Button {
+                            SoundAndHapticsManager.shared.tick()
+                            framing.isEnabled.toggle()
+                            engine.showBanner(framing.isEnabled ? "LUNA.FR 实时构图已开启" : "LUNA.FR 已关闭")
+                        } label: {
+                            Image(systemName: "viewfinder")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(framing.isEnabled ? .black : .white.opacity(0.8))
+                                .frame(width: 38, height: 28)
+                                .background(framing.isEnabled ? hassleOrange : Color.white.opacity(0.08), in: Capsule())
+                        }
+                    }
+
+                    Divider().background(Color.white.opacity(0.16)).padding(.horizontal, 6)
+
+                    orientationToggleButton(compact: true)
+
+                    Button { engine.cycleFlashMode() } label: {
+                        Image(systemName: flashIconName)
+                            .font(.system(size: 13))
+                            .foregroundColor(engine.flashMode == .off ? .gray : gold)
+                            .frame(width: 36, height: 28)
+                    }
+
+                    Button { engine.cycleTimer() } label: {
+                        if engine.selfTimer == .off {
+                            Image(systemName: "timer")
+                                .font(.system(size: 13))
+                                .foregroundColor(.gray)
+                                .frame(width: 36, height: 28)
+                        } else {
+                            Text(engine.selfTimer.label)
+                                .font(.system(size: 10, weight: .bold).monospacedDigit())
+                                .foregroundColor(accent)
+                                .frame(width: 36, height: 28)
+                        }
+                    }
+
+                    Menu {
+                        Section("徕卡水印与画框") {
+                            ForEach(WatermarkStyle.availableCases.filter { $0.isLeica }) { style in
+                                Button { engine.watermarkStyle = style } label: {
+                                    Label(style.title, systemImage: engine.watermarkStyle == style ? "checkmark" : "photo.artframe")
+                                }
+                            }
+                        }
+                        if AppEdition.current.supportsHasselblad {
+                            Section("哈苏与圣诞相框") {
+                                ForEach(WatermarkStyle.availableCases.filter { !$0.isLeica && $0 != .none }) { style in
+                                    Button { engine.watermarkStyle = style } label: {
+                                        Label(style.title, systemImage: engine.watermarkStyle == style ? "checkmark" : (style.isNoel ? "sparkles" : "photo.artframe"))
+                                    }
+                                }
+                            }
+                        }
+                        Divider()
+                        Button { engine.watermarkStyle = .none } label: {
+                            Label("无相框", systemImage: engine.watermarkStyle == .none ? "checkmark" : "xmark")
+                        }
+                    } label: {
+                        Image(systemName: engine.watermarkStyle == .none ? "photo" : "photo.artframe")
+                            .font(.system(size: 13.5))
+                            .foregroundColor(engine.watermarkStyle == .none ? .gray : accent)
+                            .frame(width: 36, height: 28)
+                    }
+
+                    Button { showSettingsSheet = true } label: {
+                        Image(systemName: "gearshape.fill")
+                            .font(.system(size: 13.5))
+                            .foregroundColor(.white.opacity(0.84))
+                            .frame(width: 36, height: 28)
+                    }
+                }
+            }
+            .padding(.vertical, 6)
+        }
+        .frame(width: 54)
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var landscapeLensRail: some View {
+        VStack(spacing: 8) {
+            Spacer(minLength: 0)
+            if engine.brandSystem == .leica {
+                ForEach(leicaSmartFOVStops, id: \.self) { stop in
+                    let isSelected = engine.activeLeicaZoomStop == stop && !engine.isUsingFrontCamera
+                    let labelText: String = {
+                        if isSelected && stop == "1x" { return "\(engine.leicaMainFocalStep)" }
+                        if isSelected && stop == "2x" && engine.shootingMode == .leicaPortrait { return "\(engine.leicaPortrait2xFocalMM)" }
+                        return stop
+                    }()
+                    Button {
+                        engine.selectLeicaZoomStop(stop)
+                    } label: {
+                        Text(labelText)
+                            .font(.system(size: 9.5, weight: isSelected ? .bold : .medium).monospacedDigit())
+                            .foregroundColor(isSelected ? .white : .white.opacity(0.80))
+                            .frame(width: 38, height: 30)
+                            .background(isSelected ? leicaRed : Color.white.opacity(0.10), in: Circle())
+                    }
+                }
+            } else {
+                ForEach(engine.availableLenses) { lens in
+                    let isSelected = engine.activeLens == lens && !engine.isUsingFrontCamera
+                    Button { engine.selectLens(lens) } label: {
+                        Text(lens.id)
+                            .font(.system(size: 9.5, weight: isSelected ? .bold : .medium).monospacedDigit())
+                            .foregroundColor(isSelected ? .black : .white.opacity(0.82))
+                            .frame(width: 38, height: 30)
+                            .background(isSelected ? hassleOrange : Color.white.opacity(0.10), in: Circle())
+                    }
+                }
+            }
+
+            Button { engine.toggleFrontBackCamera() } label: {
+                Image(systemName: "arrow.triangle.2.circlepath.camera")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(engine.isUsingFrontCamera ? accent : .white.opacity(0.82))
+                    .frame(width: 38, height: 30)
+                    .background(Color.white.opacity(0.10), in: Circle())
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(width: 46)
+    }
+
+    private var landscapeShutterDeck: some View {
+        VStack {
+            if engine.brandSystem == .leica {
+                Button {
+                    SoundAndHapticsManager.shared.tick()
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.82)) {
+                        showEffectsPanel.toggle()
+                    }
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "wand.and.stars")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(showEffectsPanel || engine.beautySettings.isActive ? leicaRed : .white.opacity(0.88))
+                        Text("效果")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundColor(showEffectsPanel ? gold : .gray)
+                    }
+                    .frame(width: 48, height: 48)
+                    .background(Color.white.opacity(showEffectsPanel ? 0.14 : 0.06), in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(showEffectsPanel ? leicaRed.opacity(0.8) : Color.white.opacity(0.14), lineWidth: 0.9))
+                }
+            } else {
+                Button {
+                    SoundAndHapticsManager.shared.tick()
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.82)) {
+                        showHasslePresetOverlay.toggle()
+                    }
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "camera.filters")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(showHasslePresetOverlay ? hassleOrange : .white.opacity(0.88))
+                        Text("色彩")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundColor(showHasslePresetOverlay ? gold : .gray)
+                    }
+                    .frame(width: 48, height: 48)
+                    .background(Color.white.opacity(showHasslePresetOverlay ? 0.14 : 0.06), in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(showHasslePresetOverlay ? hassleOrange.opacity(0.8) : Color.white.opacity(0.14), lineWidth: 0.9))
+                }
+                .contextMenu {
+                    ForEach(AIColorStyle.allCases) { style in
+                        Button {
+                            engine.selectedPreset = style.linkedPreset
+                            engine.showBanner("AI 色彩：\(style.title)")
+                        } label: {
+                            Label("\(style.title) · \(style.subtitle)", systemImage: engine.selectedPreset == style.linkedPreset ? "checkmark" : "paintpalette")
+                        }
+                    }
+                }
+            }
+
+            Spacer()
+
+            ZStack {
+                Circle()
+                    .stroke(engine.isRecordingPano ? gold : (engine.brandSystem == .leica ? leicaRed : Color.white.opacity(0.88)), lineWidth: 3.2)
+                    .frame(width: 70, height: 70)
+                Circle()
+                    .fill(engine.isRecordingPano ? Color.red : (engine.brandSystem == .leica ? .white : hassleOrange))
+                    .frame(width: engine.isRecordingPano ? 32 : 56, height: engine.isRecordingPano ? 32 : 56)
+                    .clipShape(RoundedRectangle(cornerRadius: engine.isRecordingPano ? 8 : 28))
+                    .overlay(
+                        Circle()
+                            .stroke(engine.brandSystem == .leica && !engine.isRecordingPano ? leicaRed.opacity(0.3) : .clear, lineWidth: 1.5)
+                    )
+                    .scaleEffect(engine.isCapturing ? 0.88 : 1.0)
+                    .animation(.easeOut(duration: 0.14), value: engine.isCapturing)
+            }
+            .contentShape(Circle())
+            .onTapGesture { engine.triggerShutter() }
+            .onLongPressGesture(minimumDuration: 0.65) { triggerBootCeremony() }
+
+            Spacer()
+
+            Button { showGallerySheet = true } label: {
+                Group {
+                    if let thumb = engine.lastCapturedImage {
+                        Image(uiImage: thumb).resizable().scaledToFill()
+                    } else {
+                        Color.white.opacity(0.08)
+                            .overlay(
+                                Image(systemName: engine.photoStorageLocation == .inApp ? "photo.stack" : "photo.on.rectangle")
+                                    .foregroundColor(.gray)
+                            )
+                    }
+                }
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.28), lineWidth: 1))
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: engine.photoStorageLocation == .inApp ? "folder.fill" : "photo.fill")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(3)
+                        .background(Color.black.opacity(0.72), in: Circle())
+                        .padding(2)
+                }
+            }
+        }
+        .padding(.vertical, 10)
+        .frame(width: 76)
     }
 
     // MARK: - Fusion / Standard Top Bar
@@ -310,11 +837,18 @@ struct CameraView: View {
 
             Spacer(minLength: 2)
 
+            // Orientation quick toggle
+            orientationToggleButton(compact: false)
+                .rotationEffect(iconRotationAngle)
+                .animation(.easeInOut(duration: 0.22), value: iconRotationAngle)
+
             // Flash quick toggle
             Button { engine.cycleFlashMode() } label: {
                 Image(systemName: flashIconName)
                     .font(.system(size: 13))
                     .foregroundColor(engine.flashMode == .off ? .gray : gold)
+                    .rotationEffect(iconRotationAngle)
+                    .animation(.easeInOut(duration: 0.22), value: iconRotationAngle)
             }
 
             // Timer quick toggle
@@ -323,10 +857,14 @@ struct CameraView: View {
                     Image(systemName: "timer")
                         .font(.system(size: 13))
                         .foregroundColor(.gray)
+                        .rotationEffect(iconRotationAngle)
+                        .animation(.easeInOut(duration: 0.22), value: iconRotationAngle)
                 } else {
                     Text(engine.selfTimer.label)
                         .font(.system(size: 10, weight: .bold).monospacedDigit())
                         .foregroundColor(accent)
+                        .rotationEffect(iconRotationAngle)
+                        .animation(.easeInOut(duration: 0.22), value: iconRotationAngle)
                 }
             }
 
@@ -356,6 +894,8 @@ struct CameraView: View {
                 Image(systemName: engine.watermarkStyle == .none ? "photo" : "photo.artframe")
                     .font(.system(size: 13.5))
                     .foregroundColor(engine.watermarkStyle == .none ? .gray : accent)
+                    .rotationEffect(iconRotationAngle)
+                    .animation(.easeInOut(duration: 0.22), value: iconRotationAngle)
             }
 
             // Settings
@@ -363,6 +903,8 @@ struct CameraView: View {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 13.5))
                     .foregroundColor(.white.opacity(0.84))
+                    .rotationEffect(iconRotationAngle)
+                    .animation(.easeInOut(duration: 0.22), value: iconRotationAngle)
             }
         }
         .padding(.horizontal, 2)
@@ -415,6 +957,11 @@ struct CameraView: View {
             }
 
             Spacer()
+
+            // Orientation quick toggle in Rear ESP mode
+            orientationToggleButton(compact: false)
+                .rotationEffect(iconRotationAngle)
+                .animation(.easeInOut(duration: 0.22), value: iconRotationAngle)
 
             // Rear Fill-Light Halo quick toggle
             Button {
@@ -577,11 +1124,11 @@ struct CameraView: View {
 
     // MARK: - Viewfinder
 
-    private var viewfinderSection: some View {
+    private func viewfinderSection(isLandscape: Bool) -> some View {
         GeometryReader { geo in
             let containerW = geo.size.width
             let containerH = geo.size.height
-            let ratio = viewfinderAspect
+            let ratio = viewfinderAspect(isLandscape: isLandscape)
             let frameW = min(containerW, containerH * ratio)
             let frameH = frameW / ratio
 
@@ -864,6 +1411,8 @@ struct CameraView: View {
                     .padding(.horizontal, 7)
                     .padding(.vertical, 5)
                     .background(Color.white.opacity(0.10), in: Capsule())
+                    .rotationEffect(iconRotationAngle)
+                    .animation(.easeInOut(duration: 0.22), value: iconRotationAngle)
             }
 
             Spacer()
@@ -1036,6 +1585,8 @@ struct CameraView: View {
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
                     .background(Color.white.opacity(0.10), in: Capsule())
+                    .rotationEffect(iconRotationAngle)
+                    .animation(.easeInOut(duration: 0.22), value: iconRotationAngle)
             }
             Spacer()
             Text("f/\(String(format: "%.1f", engine.currentAperture))  \(formatShutterShort(engine.currentShutter))  ISO \(engine.currentISO)")

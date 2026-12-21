@@ -18,6 +18,14 @@ struct BrandBootOverlay: View {
     private let hassleOrange = Color(red: 1.0, green: 0.416, blue: 0.0)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.55)
 
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? AppEdition.current.versionTag
+    }
+
+    private var spacedVersion: String {
+        appVersion.map { String($0) }.joined(separator: " ")
+    }
+
     var body: some View {
         ZStack {
             Color(red: 0.032, green: 0.032, blue: 0.036)
@@ -77,7 +85,7 @@ struct BrandBootOverlay: View {
                             .font(.system(size: 16, weight: .semibold))
                             .tracking(5.0)
                             .foregroundColor(.white.opacity(0.94))
-                        Text(AppEdition.current == .fusion ? "D U A L  O P T I C S  ·  v 1 . 0 . 0" : "D A S  W E S E N T L I C H E  ·  v 1 . 0 . 0")
+                        Text(AppEdition.current == .fusion ? "D U A L  O P T I C S  ·  v \(spacedVersion)" : "D A S  W E S E N T L I C H E  ·  v \(spacedVersion)")
                             .font(.caption2.monospacedDigit())
                             .tracking(2.6)
                             .foregroundColor(gold.opacity(0.75))
@@ -105,7 +113,7 @@ struct BrandBootOverlay: View {
                             .font(.system(size: 17, weight: .semibold))
                             .tracking(5.5)
                             .foregroundColor(.white.opacity(0.92))
-                        Text("X 2 D  II  ·  X P A N  ·  v 1 . 0 . 0")
+                        Text("X 2 D  II  ·  X P A N  ·  v \(spacedVersion)")
                             .font(.caption2.monospacedDigit())
                             .tracking(2.8)
                             .foregroundColor(.white.opacity(0.55))

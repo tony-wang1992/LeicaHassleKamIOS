@@ -51,7 +51,7 @@ enum AppEdition: String, Codable {
         .leica
     }
 
-    var versionTag: String { "1.0.0" }
+    var versionTag: String { "1.1.0" }
 }
 
 enum CameraBrandSystem: String, CaseIterable, Identifiable, Codable {
@@ -119,6 +119,30 @@ enum CameraBodyMode: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+enum ShootingOrientationMode: String, CaseIterable, Identifiable, Codable {
+    case auto = "auto"
+    case landscape = "landscape"
+    case portrait = "portrait"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .auto: return "自动旋转（跟随横竖屏）"
+        case .landscape: return "强制横屏拍摄"
+        case .portrait: return "锁定竖屏拍摄"
+        }
+    }
+
+    var shortLabel: String {
+        switch self {
+        case .auto: return "自动"
+        case .landscape: return "横屏"
+        case .portrait: return "竖屏"
+        }
+    }
+}
+
 enum LeicaAspectRatio: String, CaseIterable, Identifiable, Codable {
     case ratio4x3 = "4:3"
     case ratio3x2 = "3:2"
@@ -138,15 +162,20 @@ enum LeicaAspectRatio: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// Orientation-aware display/output ratio (width / height).
+    func outputAspectRatio(isLandscape: Bool) -> CGFloat {
+        switch self {
+        case .ratio4x3: return isLandscape ? (4.0 / 3.0) : (3.0 / 4.0)
+        case .ratio3x2: return isLandscape ? (3.0 / 2.0) : (2.0 / 3.0)
+        case .ratio16x9: return isLandscape ? (16.0 / 9.0) : (9.0 / 16.0)
+        case .ratio1x1: return 1.0
+        case .ratioFull: return isLandscape ? (19.5 / 9.0) : (9.0 / 19.5)
+        }
+    }
+
     /// Portrait display/output ratio (width / height).
     var outputAspectRatio: CGFloat {
-        switch self {
-        case .ratio4x3: return 3.0 / 4.0
-        case .ratio3x2: return 2.0 / 3.0
-        case .ratio16x9: return 9.0 / 16.0
-        case .ratio1x1: return 1.0
-        case .ratioFull: return 9.0 / 19.5
-        }
+        outputAspectRatio(isLandscape: false)
     }
 }
 
@@ -156,11 +185,15 @@ enum X2DAspectRatio: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    var displayAspectRatio: CGFloat {
+    func aspectRatio(isLandscape: Bool) -> CGFloat {
         switch self {
-        case .ratio4x3: return 3.0 / 4.0
+        case .ratio4x3: return isLandscape ? (4.0 / 3.0) : (3.0 / 4.0)
         case .ratio16x9: return 16.0 / 9.0
         }
+    }
+
+    var displayAspectRatio: CGFloat {
+        aspectRatio(isLandscape: false)
     }
 
     var outputAspectRatio: CGFloat {
@@ -1130,7 +1163,7 @@ struct WidgetSnapshot: Codable {
         presetShortCode: FilmPreset.leicaAuthentic.shortCode,
         lastExifLine: "23mm  f/1.8  1/125s  ISO 100",
         lastAspectLabel: AppEdition.current == .leicaOnly ? "4:3" : "65:24",
-        lastDateString: "v1.0.0",
+        lastDateString: "v1.1.0",
         deviceIdentity: "Xiaomi 17 Ultra by Leica",
         hasPhoto: false,
         updatedAt: Date()

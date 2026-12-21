@@ -21,7 +21,7 @@ struct SettingsSheet: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? AppEdition.current.versionTag
     }
 
     private let iconColumns = [
@@ -155,6 +155,11 @@ struct SettingsSheet: View {
 
                 // Interaction & Ceremony
                 Section("仪式感与取景辅助") {
+                    Picker("横竖屏拍摄模式", selection: $engine.orientationMode) {
+                        ForEach(ShootingOrientationMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
                     Picker("构图辅助网格", selection: $engine.gridStyle) {
                         ForEach(GridStyle.allCases) { g in Text(g.rawValue).tag(g) }
                     }
